@@ -82,29 +82,29 @@ export function WishlistClient() {
 
   if (!isLoaded) {
     return (
-      <div className="bg-[var(--color-background)] min-h-[60vh] py-12 flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[var(--color-primary)] border-t-transparent animate-spin" />
+      <div className="bg-[#F3F5F9] min-h-[60vh] py-12 flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-[#0B2A5B] border-t-transparent animate-spin" />
       </div>
     )
   }
 
   return (
-    <div className="bg-[var(--color-background)] min-h-screen py-6 lg:py-10">
+    <div className="bg-[#F3F5F9] min-h-screen py-6 lg:py-10">
       <div className="container-site">
         <Breadcrumb items={[{ label: "Boutique", href: "/boutique" }, { label: "Liste de souhaits" }]} />
 
         {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-4 mb-8 pb-6 border-b border-[var(--color-border)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-4 mb-8 pb-6 border-b border-[#E2E8F0]">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-[var(--color-primary)] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-red-50 text-[#DC2626] flex items-center justify-center shadow-2xs">
                 <Heart className="w-5 h-5 fill-current" />
               </div>
-              <h1 className="font-display font-bold text-2xl lg:text-3xl text-slate-900">
+              <h1 className="font-extrabold text-2xl lg:text-3xl text-[#0F172A] tracking-tight">
                 Ma Liste de Souhaits
               </h1>
             </div>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            <p className="text-xs sm:text-sm text-[#475569] mt-1">
               Retrouvez et commandez facilement tous vos articles sauvegardés.
             </p>
           </div>
@@ -114,7 +114,7 @@ export function WishlistClient() {
               <button
                 type="button"
                 onClick={handleClearWishlist}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-red-600 hover:border-red-200 text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#475569] hover:bg-slate-50 hover:text-[#DC2626] hover:border-red-200 text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Vider la liste</span>
@@ -123,7 +123,7 @@ export function WishlistClient() {
               <button
                 type="button"
                 onClick={handleAddAllToCart}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--color-primary)] text-white text-xs font-bold hover:bg-[var(--color-primary-dark)] transition-colors shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>Tout ajouter au panier</span>
@@ -151,22 +151,22 @@ export function WishlistClient() {
             </AnimatePresence>
           </div>
         ) : (
-          <div className="bg-white rounded-3xl p-12 lg:p-16 text-center border border-[var(--color-border)] shadow-xs flex flex-col items-center max-w-xl mx-auto my-8">
-            <div className="w-20 h-20 rounded-full bg-[color-mix(in_srgb,var(--color-primary)_8%,transparent)] text-[var(--color-primary)] flex items-center justify-center mb-6">
+          <div className="bg-white rounded-3xl p-12 lg:p-16 text-center border border-[#E2E8F0] shadow-xs flex flex-col items-center max-w-xl mx-auto my-8">
+            <div className="w-20 h-20 rounded-full bg-red-50 text-[#DC2626] flex items-center justify-center mb-6 shadow-2xs">
               <Heart className="w-10 h-10 stroke-[1.5]" />
             </div>
 
-            <h2 className="font-display font-bold text-xl sm:text-2xl text-slate-900 mb-2">
+            <h2 className="font-bold text-xl sm:text-2xl text-[#0F172A] tracking-tight mb-2">
               Votre liste de souhaits est vide
             </h2>
 
-            <p className="text-xs sm:text-sm text-slate-500 max-w-sm mb-8 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#475569] max-w-sm mb-8 leading-relaxed">
               Explorez notre catalogue et cliquez sur le cœur de vos articles préférés pour les retrouver ici à tout moment.
             </p>
 
             <Link
               href="/boutique"
-              className="inline-flex items-center gap-2 h-12 px-8 rounded-full bg-[var(--color-primary)] text-white text-xs font-bold uppercase tracking-wider hover:bg-[var(--color-primary-dark)] transition-colors shadow-md hover:shadow-lg"
+              className="inline-flex items-center gap-2 h-12 px-7 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-bold transition-all shadow-xs hover:shadow-md cursor-pointer"
             >
               <span>Découvrir la boutique</span>
               <ArrowRight className="w-4 h-4" />

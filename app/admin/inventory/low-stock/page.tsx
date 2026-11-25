@@ -7,6 +7,7 @@ import { ArrowLeft, AlertTriangle, RefreshCw } from "lucide-react"
 import { DataTable, type Column } from "@/components/admin/DataTable"
 import { StatusBadge } from "@/components/admin/StatusBadge"
 import { createClient } from "@/lib/supabase/client"
+import { formatProductTitle } from "@/lib/utils"
 import type { Database } from "@/types/database"
 
 type ProductRow = Database["public"]["Tables"]["products"]["Row"] & {
@@ -58,7 +59,13 @@ export default function LowStockPage() {
               <Image src={img} alt={item.name} fill unoptimized className="object-cover" />
             </div>
             <div>
-              <p className="font-bold text-slate-900">{item.name}</p>
+              <Link
+                href={`/admin/products/${item.id}/edit`}
+                className="font-bold text-slate-900 hover:text-[#0B2A5B] transition-colors line-clamp-2 max-w-[280px] block leading-snug"
+                title={item.name}
+              >
+                {formatProductTitle(item.name)}
+              </Link>
               <p className="text-[11px] text-slate-400 font-mono">SKU: {item.sku}</p>
             </div>
           </div>
@@ -72,7 +79,7 @@ export default function LowStockPage() {
       render: (item) => (
         <span
           className={`font-black text-sm px-2.5 py-1 rounded-lg ${
-            item.stock_quantity === 0 ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"
+            item.stock_quantity === 0 ? "bg-[#FEF2F2] text-[#DC2626]" : "bg-[#FFF7E6] text-[#D97706]"
           }`}
         >
           {item.stock_quantity} unité(s)
@@ -100,7 +107,7 @@ export default function LowStockPage() {
       render: (item) => (
         <Link
           href={`/admin/products/${item.id}/edit`}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-xs"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E9EDF3] bg-white hover:bg-slate-50 hover:text-[#0B2A5B] hover:border-[#0B2A5B] text-slate-700 text-xs font-bold transition-all shadow-xs"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Réapprovisionner</span>
@@ -112,10 +119,10 @@ export default function LowStockPage() {
   return (
     <div className="space-y-6">
       {/* ── Top Bar ───────────────────────────────────────────── */}
-      <div className="flex items-center gap-3 pb-4 border-b border-[#E2E8F0]">
+      <div className="flex items-center gap-3 pb-4 border-b border-[#E9EDF3]">
         <Link
           href="/admin/inventory"
-          className="w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
+          className="w-9 h-9 rounded-xl border border-[#E9EDF3] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>

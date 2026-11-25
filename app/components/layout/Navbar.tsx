@@ -18,17 +18,39 @@ import { cn } from "@/lib/utils"
 import { STORE_INFO } from "@/lib/navigation"
 import { createClient } from "@/lib/supabase/client"
 
-// ── Official PE Brand Logo (PNG or Storage URL) ──────────────
+// ── Official PE Brand Logo (PNG or Wordmark Fallback) ─────────
 export function PeLogo({
   className = "h-9",
   logoUrl,
-  alt = "Pro Excel",
+  alt = "ProExcel",
+  forceWhite = false,
 }: {
   className?: string
   logoUrl?: string | null
   alt?: string
+  forceWhite?: boolean
 }) {
+  const [hasError, setHasError] = useState(false)
   const src = logoUrl || "/logo.png"
+
+  if (hasError) {
+    return (
+      <div className={cn("flex items-center gap-2 select-none shrink-0", className)}>
+        <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#DC2626] text-white font-black text-sm tracking-tight shadow-2xs">
+          PE
+        </span>
+        <span
+          className={cn(
+            "font-display font-bold text-xl tracking-tight",
+            forceWhite ? "text-white" : "text-[#0B2A5B]"
+          )}
+        >
+          ProExcel
+        </span>
+      </div>
+    )
+  }
+
   return (
     <div className={cn("flex items-center shrink-0", className)}>
       <Image
@@ -36,8 +58,14 @@ export function PeLogo({
         alt={alt}
         width={110}
         height={48}
-        className={cn("h-8 sm:h-9 w-auto object-contain shrink-0", className)}
+        className={cn(
+          "h-8 sm:h-9 w-auto object-contain shrink-0",
+          forceWhite && "brightness-0 invert",
+          className
+        )}
         priority
+        unoptimized
+        onError={() => setHasError(true)}
       />
     </div>
   )
@@ -133,7 +161,7 @@ function SearchBar({ className }: { className?: string }) {
               setIsFocused(false)
               inputRef.current?.blur()
             }}
-            className="fixed inset-0 top-[65px] bg-slate-900/30 backdrop-blur-xs z-[35] pointer-events-auto"
+            className="fixed inset-0 top-[68px] bg-slate-900/30 backdrop-blur-xs z-[35] pointer-events-auto"
             aria-hidden="true"
           />
         )}
@@ -142,8 +170,7 @@ function SearchBar({ className }: { className?: string }) {
       <div
         ref={containerRef}
         className={cn(
-          "relative z-[45] transition-all duration-300 ease-out",
-          isFocused ? "w-full max-w-2xl mx-auto" : "flex-1 max-w-md mx-auto",
+          "relative z-[45] w-full transition-all duration-300 ease-out",
           className
         )}
       >
@@ -152,15 +179,15 @@ function SearchBar({ className }: { className?: string }) {
             className={cn(
               "flex items-center h-10 sm:h-11 rounded-full overflow-hidden bg-white border transition-all duration-300 ease-out",
               isFocused
-                ? "border-[var(--color-primary)]/40 shadow-[0_4px_20px_rgba(140,26,43,0.10)] ring-3 ring-[var(--color-primary)]/10"
-                : "border-slate-200 hover:border-slate-300 shadow-2xs"
+                ? "border-[#0B2A5B]/40 shadow-[0_4px_20px_rgba(11,42,91,0.12)] ring-3 ring-[#0B2A5B]/10"
+                : "border-[#E2E8F0] hover:border-slate-300 shadow-2xs"
             )}
           >
             <div className="flex items-center pl-3.5 sm:pl-4 text-slate-400 pointer-events-none shrink-0">
               <Search
                 className={cn(
                   "w-4 h-4 transition-colors duration-200",
-                  isFocused ? "text-[var(--color-primary)]" : "text-slate-400"
+                  isFocused ? "text-[#0B2A5B]" : "text-slate-400"
                 )}
                 strokeWidth={2}
                 aria-hidden="true"
@@ -197,7 +224,7 @@ function SearchBar({ className }: { className?: string }) {
             <button
               type="submit"
               className={cn(
-                "h-full px-4 sm:px-6 bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-xs font-bold tracking-wide transition-all duration-200 shrink-0 flex items-center justify-center cursor-pointer select-none",
+                "h-full px-4 sm:px-6 bg-[#DC2626] hover:bg-[#b91c1c] text-white text-xs font-bold tracking-wide transition-all duration-200 shrink-0 flex items-center justify-center cursor-pointer select-none",
                 "active:opacity-95"
               )}
               aria-label="Rechercher"
@@ -205,6 +232,27 @@ function SearchBar({ className }: { className?: string }) {
               Chercher
             </button>
           </div>
+
+          {/* Popular search chips */}
+          {isFocused && (
+            <div className="absolute top-full left-0 right-0 mt-2 p-3 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-semibold text-slate-400 mr-1">Recherches populaires :</span>
+              {["Cahier", "BIC", "Casio", "Clairefontaine", "Maped"].map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    router.push(`/search?q=${encodeURIComponent(term)}`)
+                    setIsFocused(false)
+                  }}
+                  className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-red-50 hover:text-[#DC2626] rounded-full transition-colors cursor-pointer"
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
+          )}
         </form>
       </div>
     </>
@@ -265,7 +313,7 @@ function MobileDrawer({
                   key={link.href}
                   href={link.href}
                   onClick={onClose}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[var(--color-text-primary)] hover:bg-[color-mix(in_srgb,var(--color-primary)_8%,transparent)] hover:text-[var(--color-primary)] transition-colors duration-150"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#EEF3FB] hover:text-[#0B2A5B] transition-colors duration-150"
                 >
                   {link.label}
                 </Link>
@@ -278,7 +326,7 @@ function MobileDrawer({
                 <Link
                   href={user.role === "admin" ? "/admin" : "/account"}
                   onClick={onClose}
-                  className="flex items-center justify-center gap-2 w-full h-11 bg-[var(--color-primary)] text-white font-bold text-sm uppercase tracking-wider rounded-full shadow-sm hover:bg-[var(--color-primary-dark)] active:scale-[0.98] transition-all duration-200"
+                  className="flex items-center justify-center gap-2 w-full h-11 bg-[#DC2626] text-white font-bold text-sm uppercase tracking-wider rounded-full shadow-sm hover:bg-[#b91c1c] active:scale-[0.98] transition-all duration-200"
                 >
                   <User className="w-4.5 h-4.5" strokeWidth={1.75} />
                   <span>{user.role === "admin" ? "Administration" : `Mon compte (${user.full_name?.split(" ")[0]})`}</span>
@@ -287,7 +335,7 @@ function MobileDrawer({
                 <Link
                   href="/login"
                   onClick={onClose}
-                  className="flex items-center justify-center gap-2 w-full h-11 bg-[var(--color-primary)] text-white font-bold text-sm uppercase tracking-wider rounded-full shadow-sm hover:bg-[var(--color-primary-dark)] active:scale-[0.98] transition-all duration-200"
+                  className="flex items-center justify-center gap-2 w-full h-11 bg-[#DC2626] text-white font-bold text-sm uppercase tracking-wider rounded-full shadow-sm hover:bg-[#b91c1c] active:scale-[0.98] transition-all duration-200"
                 >
                   <LogIn className="w-4.5 h-4.5" strokeWidth={1.75} />
                   <span>Connexion</span>
@@ -305,14 +353,12 @@ const MOBILE_LINKS = [
   { href: "/", label: "Accueil" },
   { href: "/boutique", label: "Boutique" },
   { href: "/category/livres-scolaires", label: "Livres Scolaires" },
-  { href: "/category/livres", label: "Livres" },
   { href: "/category/papeterie", label: "Papeterie" },
-  { href: "/category/fournitures-scolaires", label: "Fournitures Scolaires" },
+  { href: "/category/fournitures-scolaires", label: "Fournitures" },
   { href: "/category/bureau", label: "Bureau" },
-  { href: "/category/arts-creativite", label: "Arts & Créativité" },
-  { href: "/category/kits-scolaires", label: "Kits Scolaires" },
-  { href: "/nouveautes", label: "Nouveautés" },
-  { href: "/meilleures-offres", label: "Meilleures Offres" },
+  { href: "/category/livres", label: "Lecture & Romans" },
+  { href: "/meilleures-offres", label: "Promotions" },
+  { href: "/contact", label: "Contact" },
 ]
 
 // ── Main Navbar ───────────────────────────────────────────────
@@ -386,40 +432,43 @@ export function Navbar({
     <>
       <header
         className={cn(
-          "navbar sticky top-0 z-[var(--z-navbar)] bg-white border-b border-[var(--color-border)] transition-shadow duration-200",
+          "sticky top-0 z-[var(--z-navbar)] bg-white border-b border-[var(--color-border)] transition-shadow duration-200 min-h-[68px] md:h-[68px]",
           scrolled && "shadow-md"
         )}
         role="banner"
       >
-        <div className="container-site h-full flex items-center justify-between gap-4 lg:gap-6">
-          {/* Mobile menu toggle */}
-          <button
-            onClick={() => setMobileOpen(true)}
-            className="group lg:hidden p-2 -ml-2 text-[var(--color-text-primary)] rounded-full focus:outline-none cursor-pointer"
-            aria-label="Ouvrir le menu"
-            aria-expanded={mobileOpen}
-          >
-            <Menu className="w-5 h-5 transition-transform duration-300 ease-out group-hover:scale-125 active:scale-95" strokeWidth={1.75} />
-          </button>
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between md:grid md:grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_minmax(0,640px)_1fr] items-center gap-4 lg:gap-8 py-3">
+          {/* Left Cell: Logo (plus mobile/tablet hamburger) */}
+          <div className="flex items-center gap-2 justify-self-start">
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="group lg:hidden p-2 -ml-2 text-[var(--color-text-primary)] rounded-full focus:outline-none cursor-pointer"
+              aria-label="Ouvrir le menu"
+              aria-expanded={mobileOpen}
+            >
+              <Menu className="w-5 h-5 transition-transform duration-300 ease-out group-hover:scale-125 active:scale-95" strokeWidth={1.75} />
+            </button>
 
-          {/* PE Brand Logo */}
-          <Link
-            href="/"
-            className="flex items-center shrink-0 group"
-            aria-label={`${storeName || STORE_INFO.name} — Accueil`}
-          >
-            <PeLogo logoUrl={logoUrl} />
-          </Link>
+            <Link
+              href="/"
+              className="flex items-center shrink-0 group"
+              aria-label={`${storeName || STORE_INFO.name} — Accueil`}
+            >
+              <PeLogo logoUrl={logoUrl} />
+            </Link>
+          </div>
 
-          {/* Centered Search Bar */}
-          <SearchBar className="hidden lg:flex" />
+          {/* Middle Cell: Search Bar (Centered on desktop, fills available space on tablet) */}
+          <div className="hidden md:block w-full justify-self-center">
+            <SearchBar className="w-full" />
+          </div>
 
           {/* Right Action Icons */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Search icon on mobile */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 justify-self-end">
+            {/* Search icon on mobile (< 768px) */}
             <Link
               href="/search"
-              className="group lg:hidden flex items-center justify-center w-10 h-10 text-[var(--color-text-primary)]"
+              className="group md:hidden flex items-center justify-center w-10 h-10 text-[var(--color-text-primary)]"
               aria-label="Rechercher"
             >
               <Search className="w-5 h-5 transition-transform duration-300 ease-out group-hover:scale-125 active:scale-95" strokeWidth={1.75} />
@@ -438,8 +487,8 @@ export function Navbar({
                   className={cn(
                     "w-8 h-8 rounded-full border flex items-center justify-center font-bold text-xs transition-transform group-hover:scale-105",
                     user.role === "admin"
-                      ? "bg-[#8C1A2B] border-[#8C1A2B] text-white shadow-xs"
-                      : "bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] border-[var(--color-primary)]/20 text-[var(--color-primary)]"
+                      ? "bg-[#0B2A5B] border-[#0B2A5B] text-white shadow-xs"
+                      : "bg-[#EEF3FB] border-[#0B2A5B]/20 text-[#0B2A5B]"
                   )}
                 >
                   {user.role === "admin" ? "A" : (user.full_name ? user.full_name.charAt(0).toUpperCase() : <User className="w-4 h-4" />)}
@@ -448,7 +497,7 @@ export function Navbar({
                   {user.role === "admin" ? (
                     <>
                       <span>Admin</span>
-                      <span className="px-1.5 py-0.5 text-[9px] font-extrabold uppercase bg-rose-100 text-[#8C1A2B] rounded">
+                      <span className="px-1.5 py-0.5 text-[9px] font-extrabold uppercase bg-red-50 text-[#DC2626] rounded">
                         Panel
                       </span>
                     </>
@@ -492,7 +541,7 @@ export function Navbar({
                   key={cartCount}
                   initial={{ scale: 1.3 }}
                   animate={{ scale: 1 }}
-                  className="absolute -top-0.5 -right-0.5 min-w-[19px] h-[19px] flex items-center justify-center px-1 bg-[var(--color-discount)] text-white text-[10px] font-bold rounded-full shadow-sm leading-none group-hover:scale-110 transition-transform duration-300"
+                  className="absolute -top-0.5 -right-0.5 min-w-[19px] h-[19px] flex items-center justify-center px-1 bg-[#DC2626] text-white text-[10px] font-bold rounded-full shadow-sm leading-none group-hover:scale-110 transition-transform duration-300"
                   aria-hidden="true"
                 >
                   {cartCount > 99 ? "99+" : cartCount}
@@ -502,8 +551,8 @@ export function Navbar({
           </div>
         </div>
 
-        {/* Mobile Search bar strip */}
-        <div className="lg:hidden border-t border-[var(--color-border)] px-4 py-2.5 bg-white">
+        {/* Mobile Search bar strip (below 768px only) */}
+        <div className="md:hidden border-t border-[var(--color-border)] px-4 py-2.5 bg-white">
           <SearchBar />
         </div>
       </header>

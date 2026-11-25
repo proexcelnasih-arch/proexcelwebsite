@@ -1,15 +1,23 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { Save, Check, Share2, Globe, MessageCircle, Loader2, AlertCircle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { saveSocialSettingsAction } from "@/lib/actions/storefront-actions"
 import { recordAdminAuditAction } from "@/lib/admin/audit"
+import { SettingsSubnav } from "@/components/admin/SettingsSubnav"
 
 export default function SocialSettingsPage() {
+  const router = useRouter()
+
   const [instagram, setInstagram] = useState("")
   const [facebook, setFacebook] = useState("")
   const [whatsappNumber, setWhatsappNumber] = useState("")
   const [tiktok, setTiktok] = useState("")
+  const [youtube, setYoutube] = useState("")
+  const [linkedin, setLinkedin] = useState("")
+
   const [savedSuccess, setSavedSuccess] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
@@ -20,18 +28,20 @@ export default function SocialSettingsPage() {
       setIsLoading(true)
       try {
         const supabase = createClient()
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from("store_settings")
           .select("*")
           .eq("id", 1)
           .maybeSingle()
 
         if (data) {
-          const links = data.social_links || {}
+          const links = (data.social_links as any) || {}
           setInstagram(links.instagram || "https://instagram.com/proexcel.store")
           setFacebook(links.facebook || "https://facebook.com/proexcel.store")
-          setWhatsappNumber(links.whatsapp || data.contact_phone || "+212 661-234567")
+          setWhatsappNumber(links.whatsapp || (data as any).whatsapp_number || data.contact_phone || "+212 661-234567")
           setTiktok(links.tiktok || "https://tiktok.com/@proexcel.store")
+          setYoutube(links.youtube || "")
+          setLinkedin(links.linkedin || "")
         }
       } catch (err: any) {
         console.warn("[social-settings] Error loading:", err)
@@ -48,42 +58,28 @@ export default function SocialSettingsPage() {
     setErrorMessage(null)
 
     try {
-      const supabase = createClient()
       const socialLinks = {
         instagram: instagram.trim(),
         facebook: facebook.trim(),
         whatsapp: whatsappNumber.trim(),
         tiktok: tiktok.trim(),
+        youtube: youtube.trim(),
+        linkedin: linkedin.trim(),
       }
 
-      const { error } = await supabase
-        .from("store_settings")
-        .update({
-          social_links: socialLinks,
-          contact_phone: whatsappNumber.trim(),
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", 1)
-
-      if (error) {
-        throw error
-      }
-
-      // Revalidate cache so storefront footer & chat button update immediately
-      try {
-        await fetch("/api/revalidate")
-      } catch (revErr) {
-        console.warn("[social-settings] Revalidation failed:", revErr)
-      }
+      await saveSocialSettingsAction({
+        social_links: socialLinks,
+      })
 
       recordAdminAuditAction({
         action: "settings.update_social",
         targetTable: "store_settings",
-        details: { social_links: socialLinks, contact_phone: whatsappNumber.trim() },
+        details: { social_links: socialLinks },
       }).catch((auditErr) => console.warn("[admin-audit] Log failed:", auditErr))
 
       setSavedSuccess(true)
       setTimeout(() => setSavedSuccess(false), 2500)
+      router.refresh()
     } catch (err: any) {
       console.error("[social-settings] Error saving:", err)
       setErrorMessage(err?.message || "Erreur lors de l'enregistrement.")
@@ -93,25 +89,25 @@ export default function SocialSettingsPage() {
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
+    <form onSubmit={handleSave} className="space-y-6 max-w-3xl">
       {/* ── Top Bar ───────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E9EDF3]">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Réseaux Sociaux &amp; Canaux Directs</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Liens des réseaux sociaux affichés dans le pied de page et le bouton WhatsApp flottant.
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">Réseaux Sociaux &amp; Canaux Directs</h1>
+          <p className="text-xs text-[#64748B] mt-0.5">
+            Liens affichés dans le pied de page, les boutons de contact et le chat direct WhatsApp.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {savedSuccess && (
-            <span className="text-xs font-bold text-emerald-600 flex items-center gap-1 animate-fade-in">
-              <Check className="w-4 h-4" /> Enregistré dans la base de données !
+            <span className="text-xs font-bold text-[#16A34A] flex items-center gap-1">
+              <Check className="w-4 h-4" /> Enregistré !
             </span>
           )}
 
           {errorMessage && (
-            <span className="text-xs font-bold text-red-600 flex items-center gap-1">
+            <span className="text-xs font-bold text-[#DC2626] flex items-center gap-1">
               <AlertCircle className="w-4 h-4" /> {errorMessage}
             </span>
           )}
@@ -119,7 +115,7 @@ export default function SocialSettingsPage() {
           <button
             type="submit"
             disabled={isSaving || isLoading}
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 h-11 sm:h-10 px-5 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50 min-h-[44px]"
           >
             {isSaving ? (
               <>
@@ -136,70 +132,95 @@ export default function SocialSettingsPage() {
         </div>
       </div>
 
+      <SettingsSubnav />
+
       {isLoading ? (
-        <div className="flex items-center justify-center p-12 bg-white border border-[#E2E8F0] rounded-2xl">
-          <Loader2 className="w-6 h-6 animate-spin text-[#8C1A2B]" />
+        <div className="flex items-center justify-center p-12 bg-white border border-[#E9EDF3] rounded-2xl">
+          <Loader2 className="w-6 h-6 animate-spin text-[#0B2A5B]" />
         </div>
       ) : (
-        /* ── Form Inputs ───────────────────────────────────────── */
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-xs space-y-4 max-w-2xl">
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-2">
-              <Share2 className="w-4 h-4 text-pink-600" />
-              <span>Page Instagram</span>
-            </label>
-            <input
-              type="url"
-              value={instagram}
-              onChange={(e) => setInstagram(e.target.value)}
-              placeholder="https://instagram.com/proexcel.store"
-              className="w-full h-10 px-3.5 rounded-xl border border-[#E2E8F0] text-xs text-slate-800 outline-none focus:border-[#8C1A2B]"
-            />
-          </div>
+        <div className="bg-white border border-[#E9EDF3] rounded-2xl p-6 shadow-xs space-y-5">
+          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <Share2 className="w-4 h-4 text-[#0B2A5B]" />
+            Comptes officiels
+          </h2>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-2">
-              <Share2 className="w-4 h-4 text-blue-600" />
-              <span>Page Facebook</span>
-            </label>
-            <input
-              type="url"
-              value={facebook}
-              onChange={(e) => setFacebook(e.target.value)}
-              placeholder="https://facebook.com/proexcel.store"
-              className="w-full h-10 px-3.5 rounded-xl border border-[#E2E8F0] text-xs text-slate-800 outline-none focus:border-[#8C1A2B]"
-            />
-          </div>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <span className="text-emerald-500 font-bold">WhatsApp</span> (Canal prioritaire)
+              </label>
+              <input
+                type="text"
+                required
+                value={whatsappNumber}
+                onChange={(e) => setWhatsappNumber(e.target.value)}
+                placeholder="+212 661-234567"
+                className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-bold text-slate-900 outline-none focus:border-[#0B2A5B]"
+              />
+              <p className="text-[11px] text-slate-500">
+                Numéro utilisé pour la réception des listes scolaires et le bouton de chat flottant.
+              </p>
+            </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-2">
-              <MessageCircle className="w-4 h-4 text-emerald-600" />
-              <span>Numéro WhatsApp Direct &amp; Contact</span>
-            </label>
-            <input
-              type="text"
-              value={whatsappNumber}
-              onChange={(e) => setWhatsappNumber(e.target.value)}
-              placeholder="+212 661-234567"
-              className="w-full h-10 px-3.5 rounded-xl border border-[#E2E8F0] text-xs text-slate-800 outline-none focus:border-[#8C1A2B]"
-            />
-            <p className="text-[10px] text-slate-400">
-              Ce numéro sera utilisé pour les boutons WhatsApp flottants et le numéro d&apos;assistance téléphonique du pied de page.
-            </p>
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">Instagram</label>
+                <input
+                  type="url"
+                  value={instagram}
+                  onChange={(e) => setInstagram(e.target.value)}
+                  placeholder="https://instagram.com/proexcel.store"
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs text-slate-800 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-2">
-              <Globe className="w-4 h-4 text-slate-600" />
-              <span>Compte TikTok (Optionnel)</span>
-            </label>
-            <input
-              type="url"
-              value={tiktok}
-              onChange={(e) => setTiktok(e.target.value)}
-              placeholder="https://tiktok.com/@proexcel.store"
-              className="w-full h-10 px-3.5 rounded-xl border border-[#E2E8F0] text-xs text-slate-800 outline-none focus:border-[#8C1A2B]"
-            />
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">Facebook</label>
+                <input
+                  type="url"
+                  value={facebook}
+                  onChange={(e) => setFacebook(e.target.value)}
+                  placeholder="https://facebook.com/proexcel.store"
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs text-slate-800 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">TikTok</label>
+                <input
+                  type="url"
+                  value={tiktok}
+                  onChange={(e) => setTiktok(e.target.value)}
+                  placeholder="https://tiktok.com/@proexcel.store"
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs text-slate-800 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">YouTube</label>
+                <input
+                  type="url"
+                  value={youtube}
+                  onChange={(e) => setYoutube(e.target.value)}
+                  placeholder="https://youtube.com/@proexcel"
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs text-slate-800 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">LinkedIn</label>
+                <input
+                  type="url"
+                  value={linkedin}
+                  onChange={(e) => setLinkedin(e.target.value)}
+                  placeholder="https://linkedin.com/company/proexcel"
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs text-slate-800 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
+            </div>
           </div>
         </div>
       )}

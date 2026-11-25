@@ -26,7 +26,7 @@ export async function logAdminAuditServer(params: AdminAuditParams) {
       ...(params.targetId && !isValidUuid ? { raw_target_id: params.targetId } : {}),
     }
 
-    const { error } = await supabase.from("admin_audit_log").insert({
+    const { error } = await (supabase as any).from("admin_audit_log").insert({
       admin_id: params.adminId || null,
       action: params.action,
       target_table: params.targetTable || null,

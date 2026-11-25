@@ -70,3 +70,34 @@ export async function requireAdmin(req?: NextRequest): Promise<AdminAuthResult> 
     }
   }
 }
+
+/**
+ * Server Action Guard to enforce admin authentication on Next.js Server Actions.
+ * Reusable across all admin actions, throwing an Error if unauthorized.
+ */
+export async function assertAdmin(): Promise<{ user: any; profile: any }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+    error: userErr,
+  } = await supabase.auth.getUser()
+
+  if (userErr || !user) {
+    throw new Error("UNAUTHENTICATED: Connexion requise.")
+  }
+
+  const { createAdminClient } = await import("@/lib/supabase/server")
+  const adminDb = await createAdminClient()
+  const { data: profile, error: profileErr } = await adminDb
+    .from("profiles")
+    .select("id, role")
+    .eq("id", user.id)
+    .maybeSingle()
+
+  if (profileErr || !profile || profile.role !== "admin") {
+    throw new Error("FORBIDDEN: Accès interdit. Privilèges administrateur requis.")
+  }
+
+  return { user, profile }
+}
+

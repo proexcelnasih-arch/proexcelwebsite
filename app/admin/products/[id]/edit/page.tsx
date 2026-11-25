@@ -79,7 +79,7 @@ export default function EditProductPage() {
   if (isLoading) {
     return (
       <div className="p-12 flex justify-center items-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[#8C1A2B] border-t-transparent animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-[#0B2A5B] border-t-transparent animate-spin" />
       </div>
     )
   }

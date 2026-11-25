@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { MessageCircle } from "lucide-react"
 import { motion } from "framer-motion"
 import { STORE_INFO } from "@/lib/navigation"
+import { whatsappNumber as configWhatsapp, brandName } from "@/lib/site-config"
 import { cn } from "@/lib/utils"
 
 export function FloatingChatButton({
@@ -18,10 +19,9 @@ export function FloatingChatButton({
   // Detect product page where mobile sticky "Ajouter au panier" bar is present
   const isProductPage = pathname?.startsWith("/product/")
 
-  // Dynamic WhatsApp number from store_settings (fallback to STORE_INFO)
-  const rawPhone = whatsappNumber || STORE_INFO.whatsapp
-  const cleanPhone = rawPhone.replace(/[^0-9]/g, "")
-  const whatsappUrl = `https://wa.me/${cleanPhone}?text=Bonjour%20Pro%20Excel,%20je%20souhaite%20un%20renseignement.`
+  // Single source of truth for WhatsApp number
+  const cleanPhone = (whatsappNumber && whatsappNumber.replace(/[^0-9]/g, "")) || configWhatsapp
+  const whatsappUrl = `https://wa.me/${cleanPhone}?text=Bonjour%20${encodeURIComponent(brandName)},%20je%20souhaite%20un%20renseignement.`
 
   return (
     <aside aria-label="Support client en direct">
@@ -33,7 +33,7 @@ export function FloatingChatButton({
           "fixed right-4 sm:right-6 z-[var(--z-drawer)] transition-all duration-300 ease-out",
           isProductPage
             ? "bottom-[calc(88px+env(safe-area-inset-bottom,0px))] lg:bottom-6"
-            : "bottom-6"
+            : "bottom-20 sm:bottom-6"
         )}
       >
         <a

@@ -201,7 +201,7 @@ export default function AdminInventoryPage() {
         <div className="flex items-center gap-2.5">
           <Link
             href="/admin/inventory/history"
-            className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-xs transition-all"
+            className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-[#E9EDF3] bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-xs transition-all"
           >
             <History className="w-4 h-4" />
             <span>Historique des Mouvements</span>

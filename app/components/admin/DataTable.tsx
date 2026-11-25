@@ -8,12 +8,11 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  Filter,
-  Plus,
   Download,
   CheckSquare,
   Square,
   SlidersHorizontal,
+  Plus,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -22,6 +21,7 @@ export interface Column<T> {
   header: string
   sortable?: boolean
   className?: string
+  width?: string
   render?: (item: T) => React.ReactNode
 }
 
@@ -54,6 +54,9 @@ interface DataTableProps<T> {
   getItemId?: (item: T) => string
   emptyMessage?: string
   emptySubtext?: string
+  loading?: boolean
+  onRowClick?: (item: T) => void
+  toolbarSlot?: React.ReactNode
 }
 
 export function DataTable<T extends Record<string, any>>({
@@ -64,7 +67,7 @@ export function DataTable<T extends Record<string, any>>({
   filterTabs,
   activeTab,
   onTabChange,
-  pageSize = 10,
+  pageSize: initialPageSize = 12,
   actionButton,
   exportable = false,
   onExport,
@@ -74,11 +77,15 @@ export function DataTable<T extends Record<string, any>>({
   getItemId = (item) => item.id,
   emptyMessage = "Aucun enregistrement trouvé",
   emptySubtext = "Essayez de modifier vos filtres ou termes de recherche.",
+  loading = false,
+  onRowClick,
+  toolbarSlot,
 }: DataTableProps<T>) {
   const [search, setSearch] = useState("")
   const [sortKey, setSortKey] = useState<string | null>(null)
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc")
   const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(initialPageSize)
 
   // 1. Filtering
   const filteredData = useMemo(() => {
@@ -101,17 +108,13 @@ export function DataTable<T extends Record<string, any>>({
   const sortedData = useMemo(() => {
     if (!sortKey) return filteredData
     return [...filteredData].sort((a, b) => {
-      const aVal = a[sortKey]
-      const bVal = b[sortKey]
-      if (aVal === bVal) return 0
-      if (aVal === null || aVal === undefined) return 1
-      if (bVal === null || bVal === undefined) return -1
-      if (typeof aVal === "number" && typeof bVal === "number") {
-        return sortDirection === "asc" ? aVal - bVal : bVal - aVal
-      }
-      return sortDirection === "asc"
-        ? String(aVal).localeCompare(String(bVal))
-        : String(bVal).localeCompare(String(aVal))
+      const valA = a[sortKey]
+      const valB = b[sortKey]
+      if (valA === valB) return 0
+      if (valA === undefined || valA === null) return 1
+      if (valB === undefined || valB === null) return -1
+      const comparison = valA < valB ? -1 : 1
+      return sortDirection === "asc" ? comparison : -comparison
     })
   }, [filteredData, sortKey, sortDirection])
 
@@ -124,8 +127,9 @@ export function DataTable<T extends Record<string, any>>({
 
   function handleSort(key: string) {
     if (sortKey === key) {
-      if (sortDirection === "asc") setSortDirection("desc")
-      else {
+      if (sortDirection === "asc") {
+        setSortDirection("desc")
+      } else {
         setSortKey(null)
         setSortDirection("asc")
       }
@@ -137,10 +141,13 @@ export function DataTable<T extends Record<string, any>>({
 
   function handleSelectAll() {
     if (!onSelectionChange) return
-    if (selectedIds.length === paginatedData.length) {
-      onSelectionChange([])
+    const pageIds = paginatedData.map((item) => getItemId(item))
+    const isAllSelected = pageIds.every((id) => selectedIds.includes(id))
+    if (isAllSelected) {
+      onSelectionChange(selectedIds.filter((id) => !pageIds.includes(id)))
     } else {
-      onSelectionChange(paginatedData.map(getItemId))
+      const newSelected = Array.from(new Set([...selectedIds, ...pageIds]))
+      onSelectionChange(newSelected)
     }
   }
 
@@ -158,32 +165,36 @@ export function DataTable<T extends Record<string, any>>({
     paginatedData.every((item) => selectedIds.includes(getItemId(item)))
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-xs overflow-hidden flex flex-col">
-      {/* ── Top Bar with Tabs and Actions ─────────────────────── */}
-      <div className="p-4 sm:p-5 border-b border-[#E2E8F0] flex flex-col gap-4">
-        {/* Filter Tabs if provided */}
+    <div className="bg-white border border-[#E9EDF3] rounded-[20px] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-16px_rgba(15,23,42,0.08)] overflow-hidden flex flex-col">
+      {/* ── Monolithic Integrated Toolbar ──────────────────────── */}
+      <div className="p-4 sm:p-5 border-b border-[#E9EDF3] flex flex-col gap-3.5 bg-white">
+        {/* Filter Tabs (when provided) */}
         {filterTabs && filterTabs.length > 0 && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             {filterTabs.map((tab) => {
               const active = activeTab === tab.id
+              const isZero = tab.count === 0 && !active
               return (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => onTabChange?.(tab.id)}
+                  disabled={isZero}
                   className={cn(
-                    "flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all",
+                    "flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer min-h-[36px]",
                     active
-                      ? "bg-[#8C1A2B] text-white shadow-xs"
-                      : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
+                      ? "bg-[#0B2A5B] text-white shadow-xs"
+                      : isZero
+                      ? "bg-[#F3F5F9]/60 text-[#64748B]/40 cursor-default"
+                      : "bg-[#F3F5F9] text-[#64748B] hover:bg-[#EEF3FB] hover:text-[#0F172A]"
                   )}
                 >
                   <span>{tab.label}</span>
                   {tab.count !== undefined && (
                     <span
                       className={cn(
-                        "text-[10px] px-1.5 py-0.2 rounded-full",
-                        active ? "bg-white/25 text-white" : "bg-slate-200 text-slate-700"
+                        "text-[10px] px-1.5 py-0.2 rounded-full font-bold",
+                        active ? "bg-white/20 text-white" : "bg-[#E9EDF3] text-[#0F172A]"
                       )}
                     >
                       {tab.count}
@@ -195,43 +206,49 @@ export function DataTable<T extends Record<string, any>>({
           </div>
         )}
 
-        {/* Search and Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="relative w-full sm:w-80">
-            <Search
-              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              strokeWidth={1.75}
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value)
-                setCurrentPage(1)
-              }}
-              placeholder={searchPlaceholder}
-              aria-label={searchPlaceholder}
-              className="w-full h-9.5 pl-9.5 pr-4 rounded-xl bg-slate-50 border border-[#E2E8F0] text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#8C1A2B] focus:ring-2 focus:ring-[#8C1A2B]/10 transition-all"
-            />
+        {/* Search, Custom Slot & Actions on ONE row */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 flex-1 max-w-xl">
+            {/* Search Input */}
+            <div className="relative flex-1">
+              <Search
+                className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={1.75}
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setCurrentPage(1)
+                }}
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
+                className="w-full h-10 pl-10 pr-4 rounded-[12px] bg-[#F3F5F9] border border-[#E9EDF3] text-xs text-[#0F172A] placeholder:text-[#64748B] outline-none focus:bg-white focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10 transition-all"
+              />
+            </div>
+
+            {/* Optional toolbar slot (e.g. category dropdown or date range) */}
+            {toolbarSlot && <div className="shrink-0">{toolbarSlot}</div>}
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <div className="flex items-center gap-2 justify-end shrink-0">
             {exportable && (
               <button
                 type="button"
                 onClick={onExport}
-                className="inline-flex items-center gap-1.5 h-9.5 px-3.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
+                className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-[12px] border border-[#E9EDF3] bg-white hover:bg-[#F3F5F9] text-[#0F172A] text-xs font-semibold transition-colors cursor-pointer min-h-[40px]"
               >
-                <Download className="w-3.5 h-3.5" strokeWidth={2} />
+                <Download className="w-3.5 h-3.5 text-[#64748B]" strokeWidth={2} />
                 <span>Exporter</span>
               </button>
             )}
 
-            {actionButton && (
-              actionButton.href ? (
+            {actionButton &&
+              (actionButton.href ? (
                 <a
                   href={actionButton.href}
-                  className="inline-flex items-center gap-1.5 h-9.5 px-4 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold shadow-xs hover:shadow-sm transition-all"
+                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-semibold shadow-xs transition-all min-h-[40px]"
                 >
                   {actionButton.icon ? (
                     <actionButton.icon className="w-3.5 h-3.5" />
@@ -244,7 +261,7 @@ export function DataTable<T extends Record<string, any>>({
                 <button
                   type="button"
                   onClick={actionButton.onClick}
-                  className="inline-flex items-center gap-1.5 h-9.5 px-4 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold shadow-xs hover:shadow-sm transition-all"
+                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer min-h-[40px]"
                 >
                   {actionButton.icon ? (
                     <actionButton.icon className="w-3.5 h-3.5" />
@@ -253,27 +270,62 @@ export function DataTable<T extends Record<string, any>>({
                   )}
                   <span>{actionButton.label}</span>
                 </button>
-              )
-            )}
+              ))}
           </div>
         </div>
       </div>
 
-      {/* ── Data Table Area ───────────────────────────────────── */}
-      <div className="overflow-x-auto">
+      {/* ── Mobile View (< 768px): Quiet Cards ─────────────────── */}
+      <div className="block md:hidden p-3 space-y-3 bg-[#F3F5F9]/30">
+        {loading ? (
+          Array.from({ length: 3 }).map((_, idx) => (
+            <div key={idx} className="p-4 rounded-[16px] bg-white border border-[#E9EDF3] animate-pulse space-y-2.5">
+              <div className="h-4 bg-[#E9EDF3] rounded w-1/3" />
+              <div className="h-3 bg-[#E9EDF3] rounded w-2/3" />
+            </div>
+          ))
+        ) : paginatedData.length > 0 ? (
+          paginatedData.map((item) => {
+            const id = getItemId(item)
+            return (
+              <div
+                key={id}
+                onClick={() => onRowClick?.(item)}
+                className="p-4 rounded-[16px] border border-[#E9EDF3] bg-white transition-all space-y-2.5 cursor-pointer shadow-2xs hover:border-[#0B2A5B]/30"
+              >
+                {columns.map((col) => (
+                  <div key={col.key} className="flex items-center justify-between text-xs py-0.5">
+                    <span className="text-[#64748B] font-medium">{col.header}</span>
+                    <span className="font-semibold text-[#0F172A] text-right">
+                      {col.render ? col.render(item) : item[col.key]}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )
+          })
+        ) : (
+          <div className="p-8 text-center text-xs text-[#64748B]">
+            {emptyMessage}
+          </div>
+        )}
+      </div>
+
+      {/* ── Desktop View (>= 768px): Quiet Monolithic Table ───── */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-slate-50/75 border-b border-[#E2E8F0] text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <tr className="border-b border-[#E9EDF3] bg-[#F8FAFC]/80 text-[12px] font-medium text-[#64748B] tracking-wider uppercase sticky top-0 z-10">
               {selectable && (
-                <th className="p-3.5 pl-5 w-10">
+                <th className="py-3 px-4 w-12 text-center">
                   <button
                     type="button"
                     onClick={handleSelectAll}
-                    className="text-slate-400 hover:text-slate-700 transition-colors"
+                    className="text-[#64748B] hover:text-[#0B2A5B] transition-colors cursor-pointer"
                     aria-label="Tout sélectionner"
                   >
                     {isAllSelected ? (
-                      <CheckSquare className="w-4 h-4 text-[#8C1A2B]" />
+                      <CheckSquare className="w-4 h-4 text-[#0B2A5B]" />
                     ) : (
                       <Square className="w-4 h-4" />
                     )}
@@ -281,28 +333,30 @@ export function DataTable<T extends Record<string, any>>({
                 </th>
               )}
 
-              {columns.map((col) => (
+              {columns.map((col, idx) => (
                 <th
                   key={col.key}
+                  style={col.width ? { width: col.width } : undefined}
                   className={cn(
-                    "p-3.5 text-slate-600 font-bold whitespace-nowrap",
-                    col.sortable && "cursor-pointer hover:text-slate-900 select-none",
+                    "py-3 px-4 select-none",
+                    idx === 0 ? "w-auto" : "",
+                    col.sortable && "cursor-pointer hover:text-[#0F172A] transition-colors",
                     col.className
                   )}
                   onClick={() => col.sortable && handleSort(col.key)}
                 >
-                  <div className="inline-flex items-center gap-1.5">
+                  <div className={cn("inline-flex items-center gap-1.5", col.className?.includes("text-right") && "justify-end w-full")}>
                     <span>{col.header}</span>
                     {col.sortable && (
-                      <span className="text-slate-400">
+                      <span className="text-[#64748B]">
                         {sortKey === col.key ? (
                           sortDirection === "asc" ? (
-                            <ArrowUp className="w-3 h-3 text-[#8C1A2B]" />
+                            <ArrowUp className="w-3.5 h-3.5 text-[#0B2A5B]" />
                           ) : (
-                            <ArrowDown className="w-3 h-3 text-[#8C1A2B]" />
+                            <ArrowDown className="w-3.5 h-3.5 text-[#0B2A5B]" />
                           )
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 opacity-40 hover:opacity-100" />
+                          <ArrowUpDown className="w-3 h-3 opacity-40 hover:opacity-100 transition-opacity" />
                         )}
                       </span>
                     )}
@@ -312,8 +366,19 @@ export function DataTable<T extends Record<string, any>>({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
-            {paginatedData.length > 0 ? (
+          <tbody className="divide-y divide-[#E9EDF3] text-xs text-[#0F172A]">
+            {loading ? (
+              Array.from({ length: 5 }).map((_, idx) => (
+                <tr key={idx} className="animate-pulse h-[68px]">
+                  {selectable && <td className="p-4 w-12"><div className="w-4 h-4 bg-[#E9EDF3] rounded" /></td>}
+                  {columns.map((c) => (
+                    <td key={c.key} className="p-4">
+                      <div className="h-4 bg-[#E9EDF3] rounded w-2/3" />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : paginatedData.length > 0 ? (
               paginatedData.map((item) => {
                 const id = getItemId(item)
                 const isSelected = selectedIds.includes(id)
@@ -321,21 +386,26 @@ export function DataTable<T extends Record<string, any>>({
                 return (
                   <tr
                     key={id}
+                    onClick={() => onRowClick?.(item)}
                     className={cn(
-                      "hover:bg-slate-50/80 transition-colors",
-                      isSelected && "bg-slate-50"
+                      "h-[68px] hover:bg-[#EEF3FB]/40 transition-colors",
+                      onRowClick && "cursor-pointer",
+                      isSelected && "bg-[#EEF3FB]/40"
                     )}
                   >
                     {selectable && (
-                      <td className="p-3.5 pl-5">
+                      <td className="p-4 w-12 text-center">
                         <button
                           type="button"
-                          onClick={() => handleSelectOne(id)}
-                          className="text-slate-400 hover:text-slate-700 transition-colors"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleSelectOne(id)
+                          }}
+                          className="text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
                           aria-label={`Sélectionner ligne ${id}`}
                         >
                           {isSelected ? (
-                            <CheckSquare className="w-4 h-4 text-[#8C1A2B]" />
+                            <CheckSquare className="w-4 h-4 text-[#0B2A5B]" />
                           ) : (
                             <Square className="w-4 h-4" />
                           )}
@@ -344,7 +414,7 @@ export function DataTable<T extends Record<string, any>>({
                     )}
 
                     {columns.map((col) => (
-                      <td key={col.key} className={cn("p-3.5", col.className)}>
+                      <td key={col.key} className={cn("p-4", col.className)}>
                         {col.render ? col.render(item) : item[col.key]}
                       </td>
                     ))}
@@ -358,11 +428,11 @@ export function DataTable<T extends Record<string, any>>({
                   className="p-12 text-center"
                 >
                   <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
-                    <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
-                      <SlidersHorizontal className="w-6 h-6" strokeWidth={1.5} />
+                    <div className="w-12 h-12 rounded-[14px] bg-[#F3F5F9] border border-[#E9EDF3] flex items-center justify-center text-[#64748B] mb-3 shadow-2xs">
+                      <SlidersHorizontal className="w-5 h-5" strokeWidth={1.5} />
                     </div>
-                    <p className="text-sm font-bold text-slate-800 mb-1">{emptyMessage}</p>
-                    <p className="text-xs text-slate-500">{emptySubtext}</p>
+                    <p className="text-sm font-bold text-[#0F172A] mb-1">{emptyMessage}</p>
+                    <p className="text-xs text-[#64748B]">{emptySubtext}</p>
                   </div>
                 </td>
               </tr>
@@ -371,56 +441,85 @@ export function DataTable<T extends Record<string, any>>({
         </table>
       </div>
 
-      {/* ── Pagination Footer ─────────────────────────────────── */}
-      <div className="p-4 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 bg-slate-50/50">
-        <div>
-          Affichage de{" "}
-          <span className="font-bold text-slate-800">
-            {sortedData.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
-          </span>{" "}
-          à{" "}
-          <span className="font-bold text-slate-800">
-            {Math.min(currentPage * pageSize, sortedData.length)}
-          </span>{" "}
-          sur <span className="font-bold text-slate-800">{sortedData.length}</span> résultats
+      {/* ── Compact Pagination Footer ─────────────────────────── */}
+      <div className="p-4 border-t border-[#E9EDF3] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B] bg-[#F8FAFC]/60">
+        <div className="flex items-center gap-3">
+          <span>
+            Affichage de{" "}
+            <span className="font-semibold text-[#0F172A]">
+              {sortedData.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
+            </span>{" "}
+            à{" "}
+            <span className="font-semibold text-[#0F172A]">
+              {Math.min(currentPage * pageSize, sortedData.length)}
+            </span>{" "}
+            sur <span className="font-semibold text-[#0F172A]">{sortedData.length}</span>
+          </span>
+
+          {/* Per Page Selector */}
+          <div className="hidden sm:flex items-center gap-1.5 border-l border-[#E9EDF3] pl-3">
+            <span className="text-[11px] text-[#64748B]">Lignes par page :</span>
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value))
+                setCurrentPage(1)
+              }}
+              className="h-7 px-2 rounded-[8px] border border-[#E9EDF3] bg-white text-xs font-semibold text-[#0F172A] outline-none focus:border-[#0B2A5B] cursor-pointer"
+            >
+              {[12, 24, 48, 100].map((sz) => (
+                <option key={sz} value={sz}>
+                  {sz}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {totalPages > 1 && (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-end">
             <button
               type="button"
               disabled={currentPage === 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="w-8 h-8 rounded-lg border border-[#E2E8F0] bg-white flex items-center justify-center text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
+              className="h-8 px-3 rounded-[10px] border border-[#E9EDF3] bg-white flex items-center justify-center text-[#0F172A] disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[#F3F5F9] transition-colors cursor-pointer min-w-[36px]"
               aria-label="Page précédente"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4 mr-1 sm:mr-0" />
+              <span className="sm:hidden font-semibold">Précédent</span>
             </button>
 
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <button
-                key={page}
-                type="button"
-                onClick={() => setCurrentPage(page)}
-                className={cn(
-                  "w-8 h-8 rounded-lg text-xs font-bold transition-all",
-                  currentPage === page
-                    ? "bg-[#8C1A2B] text-white shadow-xs"
-                    : "border border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50"
-                )}
-              >
-                {page}
-              </button>
-            ))}
+            <div className="hidden sm:flex items-center gap-1">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).slice(0, 7).map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => setCurrentPage(page)}
+                  className={cn(
+                    "w-8 h-8 rounded-[10px] text-xs font-semibold transition-all cursor-pointer",
+                    currentPage === page
+                      ? "bg-[#0B2A5B] text-white shadow-2xs"
+                      : "border border-[#E9EDF3] bg-white text-[#0F172A] hover:bg-[#F3F5F9]"
+                  )}
+                >
+                  {page}
+                </button>
+              ))}
+            </div>
+
+            <span className="sm:hidden font-bold text-[#0F172A]">
+              {currentPage} / {totalPages}
+            </span>
 
             <button
               type="button"
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="w-8 h-8 rounded-lg border border-[#E2E8F0] bg-white flex items-center justify-center text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
+              className="h-8 px-3 rounded-[10px] border border-[#E9EDF3] bg-white flex items-center justify-center text-[#0F172A] disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[#F3F5F9] transition-colors cursor-pointer min-w-[36px]"
               aria-label="Page suivante"
             >
-              <ChevronRight className="w-4 h-4" />
+              <span className="sm:hidden font-semibold">Suivant</span>
+              <ChevronRight className="w-4 h-4 ml-1 sm:ml-0" />
             </button>
           </div>
         )}

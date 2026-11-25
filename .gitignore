@@ -5,3 +5,7 @@ node_modules/
 .temp/
 supabase/.temp/
 *.tsbuildinfo
+scratch/
+/dashboard_1440.png
+/dashboard_390.png
+/test_screen.png

@@ -301,7 +301,7 @@ export async function PATCH(req: NextRequest) {
 
     const { error } = await supabase
       .from("products")
-      .update(updateData)
+      .update(updateData as any)
       .eq("id", id)
 
     if (error) {
@@ -415,8 +415,8 @@ export async function DELETE(req: NextRequest) {
 
     // 7. Nullify product_id on order_items so historical orders remain valid without breaking constraint
     try {
-      await supabase
-        .from("order_items")
+      await (supabase
+        .from("order_items") as any)
         .update({ product_id: null })
         .eq("product_id", productId)
     } catch (orderErr) {

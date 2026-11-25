@@ -20,27 +20,27 @@ export interface PromoTileProps {
 
 // ── Variant style maps ─────────────────────────────────────────
 const tileStyles: Record<PromoTileVariant, string> = {
-  dark: "bg-[var(--color-primary-dark)] text-white",
+  dark: "bg-[#071A3D] text-white",
   ivory:
-    "bg-[var(--color-background)] border-2 border-[var(--color-primary)] text-[var(--color-text-primary)]",
-  primary: "bg-[var(--color-primary)] text-white",
+    "bg-[#F6F8FC] border border-[#E2E8F0] text-slate-900",
+  primary: "bg-[#0B2A5B] text-white",
 }
 
 const badgeStyles: Record<PromoTileVariant, string> = {
-  dark: "bg-[var(--color-accent)] text-[var(--color-text-primary)]",
-  ivory: "bg-[var(--color-primary)] text-white",
+  dark: "bg-white/10 text-white",
+  ivory: "bg-[#0B2A5B] text-white",
   primary: "bg-white/20 text-white border border-white/30",
 }
 
 const subtitleStyles: Record<PromoTileVariant, string> = {
-  dark: "text-white/65",
-  ivory: "text-[var(--color-text-secondary)]",
-  primary: "text-white/70",
+  dark: "text-white/70",
+  ivory: "text-slate-600",
+  primary: "text-white/80",
 }
 
 const arrowStyles: Record<PromoTileVariant, string> = {
-  dark: "text-[var(--color-accent)]",
-  ivory: "text-[var(--color-primary)]",
+  dark: "text-white",
+  ivory: "text-[#0B2A5B]",
   primary: "text-white/80",
 }
 
@@ -136,10 +136,10 @@ const PROMO_TILES: PromoTileProps[] = [
   {
     id: "promo-tile-fournitures",
     title: "Fournitures Scolaires",
-    subtitle: "Kits géométrie & calculatrices",
+    subtitle: "Boîtes géométrie & calculatrices",
     href: "/category/fournitures-scolaires",
     variant: "ivory",
-    icon: <Ruler className="w-4 h-4 text-[var(--color-primary)]" />,
+    icon: <Ruler className="w-4 h-4 text-[#0B2A5B]" />,
   },
   {
     id: "promo-tile-livres",

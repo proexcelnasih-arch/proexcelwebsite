@@ -22,6 +22,7 @@ import {
 import { StatusBadge } from "@/components/admin/StatusBadge"
 import { createClient } from "@/lib/supabase/client"
 import { recordAdminAuditAction } from "@/lib/admin/audit"
+import { formatPrice } from "@/lib/utils"
 import type { Database } from "@/types/database"
 
 type OrderDetails = Database["public"]["Tables"]["orders"]["Row"] & {
@@ -78,7 +79,7 @@ export default function OrderDetailPage() {
   if (isLoading) {
     return (
       <div className="p-12 flex justify-center items-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[var(--color-primary)] border-t-transparent animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-[#0B2A5B] border-t-transparent animate-spin" />
       </div>
     )
   }
@@ -146,11 +147,11 @@ export default function OrderDetailPage() {
   return (
     <div className="space-y-6">
       {/* ── Top Bar with Back Link & Status ───────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E9EDF3]">
         <div className="flex items-center gap-3">
           <Link
             href="/admin/orders"
-            className="w-9 h-9 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
+            className="w-9 h-9 rounded-xl border border-[#E9EDF3] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -184,7 +185,7 @@ export default function OrderDetailPage() {
 
       {/* ── Status Progression Stepper ────────────────────────── */}
       {!isCancelled && (
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
+        <div className="bg-white rounded-2xl p-6 border border-[#E9EDF3] shadow-xs">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-6">
             Progression de la commande
           </h2>
@@ -193,7 +194,7 @@ export default function OrderDetailPage() {
             {/* Background Line */}
             <div className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-slate-100 w-full z-0" />
             <div
-              className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-[#8C1A2B] z-0 transition-all duration-500"
+              className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-[#0B2A5B] z-0 transition-all duration-500"
               style={{
                 width: `${(Math.max(0, currentStepIndex) / (STATUS_STEPS.length - 1)) * 100}%`,
               }}
@@ -215,17 +216,17 @@ export default function OrderDetailPage() {
                   <div
                     className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
                       isCurrent
-                        ? "bg-[#8C1A2B] text-white shadow-md ring-4 ring-[#8C1A2B]/20"
+                        ? "bg-[#0B2A5B] text-white shadow-md ring-4 ring-[#0B2A5B]/20"
                         : isPast
-                        ? "bg-[#8C1A2B] text-white"
-                        : "bg-white border-2 border-slate-200 text-slate-400 group-hover:border-slate-300"
+                        ? "bg-[#0B2A5B] text-white"
+                        : "bg-white border-2 border-[#E9EDF3] text-slate-400 group-hover:border-slate-300"
                     }`}
                   >
                     <IconComp className="w-4 h-4" />
                   </div>
                   <span
                     className={`text-[11px] font-semibold mt-2 ${
-                      isCurrent ? "text-[#8C1A2B]" : isPast ? "text-slate-800" : "text-slate-400"
+                      isCurrent ? "text-[#0B2A5B]" : isPast ? "text-slate-800" : "text-slate-400"
                     }`}
                   >
                     {step.label}
@@ -242,7 +243,7 @@ export default function OrderDetailPage() {
         {/* Left Column (2 Cols): Products + Breakdown */}
         <div className="lg:col-span-2 space-y-6">
           {/* Order Items */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="bg-white rounded-2xl border border-[#E9EDF3] shadow-xs overflow-hidden">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between">
               <h2 className="font-display font-bold text-sm text-slate-900">
                 Articles commandés ({order.order_items?.length ?? 0})
@@ -269,12 +270,12 @@ export default function OrderDetailPage() {
                           {item.product_name_snapshot}
                         </p>
                         <p className="text-[11px] text-slate-400 mt-0.5">
-                          {item.price_snapshot} DH × {item.quantity}
+                          {formatPrice(item.price_snapshot)} × {item.quantity}
                         </p>
                       </div>
                     </div>
                     <span className="font-bold text-xs text-slate-900 shrink-0">
-                      {item.subtotal} DH
+                      {formatPrice(item.subtotal)}
                     </span>
                   </div>
                 )
@@ -285,29 +286,29 @@ export default function OrderDetailPage() {
             <div className="p-5 bg-slate-50/70 border-t border-slate-100 space-y-2 text-xs">
               <div className="flex justify-between text-slate-600">
                 <span>Sous-total articles</span>
-                <span className="font-semibold">{order.subtotal} DH</span>
+                <span className="font-semibold">{formatPrice(order.subtotal)}</span>
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>Frais de livraison</span>
                 <span className="font-semibold">
-                  {order.shipping_cost === 0 ? "Gratuite" : `${order.shipping_cost} DH`}
+                  {order.shipping_cost === 0 ? "Gratuite" : formatPrice(order.shipping_cost)}
                 </span>
               </div>
               {order.discount_amount > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>Réduction ({order.coupon_code ?? "Promo"})</span>
-                  <span>-{order.discount_amount} DH</span>
+                  <span>-{formatPrice(order.discount_amount)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-sm font-black text-slate-900 pt-2 border-t border-slate-200">
+              <div className="flex justify-between text-sm font-black text-slate-900 pt-2 border-t border-[#E9EDF3]">
                 <span>Total à encaisser</span>
-                <span className="text-[#8C1A2B]">{order.total} DH</span>
+                <span className="text-[#0B2A5B]">{formatPrice(order.total)}</span>
               </div>
             </div>
           </div>
 
           {/* Admin Internal Notes */}
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+          <div className="bg-white rounded-2xl p-5 border border-[#E9EDF3] shadow-xs">
             <h2 className="font-display font-bold text-sm text-slate-900 mb-3">
               Notes de commande &amp; suivi
             </h2>
@@ -316,7 +317,7 @@ export default function OrderDetailPage() {
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
               placeholder="Ajouter une consigne de livraison ou remarque interne…"
-              className="w-full p-3 text-xs border border-slate-200 rounded-xl outline-none focus:border-[#8C1A2B] transition-colors"
+              className="w-full p-3 text-xs border border-[#E9EDF3] rounded-xl outline-none focus:border-[#0B2A5B] transition-colors"
             />
             <div className="flex justify-between items-center mt-3">
               <span className="text-[11px] text-slate-400">
@@ -337,7 +338,7 @@ export default function OrderDetailPage() {
         {/* Right Column (1 Col): Customer & Shipping Information */}
         <div className="space-y-6">
           {/* Customer Card */}
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+          <div className="bg-white rounded-2xl p-5 border border-[#E9EDF3] shadow-xs space-y-4">
             <h2 className="font-display font-bold text-sm text-slate-900 flex items-center gap-2">
               <User className="w-4 h-4 text-slate-400" />
               <span>Informations client</span>
@@ -352,7 +353,7 @@ export default function OrderDetailPage() {
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Téléphone</span>
                 <a
                   href={`tel:${order.customer_phone}`}
-                  className="font-semibold text-[#8C1A2B] hover:underline"
+                  className="font-semibold text-[#0B2A5B] hover:underline"
                 >
                   {order.customer_phone}
                 </a>
@@ -367,7 +368,7 @@ export default function OrderDetailPage() {
           </div>
 
           {/* Shipping Address Card */}
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+          <div className="bg-white rounded-2xl p-5 border border-[#E9EDF3] shadow-xs space-y-4">
             <h2 className="font-display font-bold text-sm text-slate-900 flex items-center gap-2">
               <MapPin className="w-4 h-4 text-slate-400" />
               <span>Adresse de livraison</span>
@@ -385,7 +386,7 @@ export default function OrderDetailPage() {
           </div>
 
           {/* Payment Details */}
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+          <div className="bg-white rounded-2xl p-5 border border-[#E9EDF3] shadow-xs space-y-4">
             <h2 className="font-display font-bold text-sm text-slate-900 flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-slate-400" />
               <span>Mode de paiement</span>

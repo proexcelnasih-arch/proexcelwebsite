@@ -3,9 +3,9 @@ import type { Metadata } from "next"
 import { AuthClient } from "../AuthClient"
 
 export const metadata: Metadata = {
-  title: "Inscription — Papeterie Pro Excel",
+  title: "Inscription",
   description:
-    "Créez votre compte Papeterie Pro Excel pour commander vos livres, papeterie et fournitures scolaires au Maroc.",
+    "Créez votre compte ProExcel pour commander vos livres, papeterie et fournitures scolaires au Maroc.",
 }
 
 export default function RegisterPage() {

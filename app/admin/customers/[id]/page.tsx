@@ -16,9 +16,11 @@ import {
 } from "lucide-react"
 import { StatusBadge } from "@/components/admin/StatusBadge"
 import { createClient } from "@/lib/supabase/client"
+import { formatPrice } from "@/lib/utils"
 import type { Database } from "@/types/database"
 
 type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"] & {
+  email?: string | null
   addresses?: Database["public"]["Tables"]["addresses"]["Row"][]
   orders?: Database["public"]["Tables"]["orders"]["Row"][]
 }
@@ -54,7 +56,7 @@ export default function CustomerDetailPage() {
   if (isLoading) {
     return (
       <div className="p-12 flex justify-center items-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[var(--color-primary)] border-t-transparent animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-[#0B2A5B] border-t-transparent animate-spin" />
       </div>
     )
   }
@@ -75,10 +77,10 @@ export default function CustomerDetailPage() {
   return (
     <div className="space-y-6">
       {/* ── Top Bar ───────────────────────────────────────────── */}
-      <div className="flex items-center gap-3 pb-4 border-b border-[#E2E8F0]">
+      <div className="flex items-center gap-3 pb-4 border-b border-[#E9EDF3]">
         <Link
           href="/admin/customers"
-          className="w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
+          className="w-9 h-9 rounded-xl border border-[#E9EDF3] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
           aria-label="Retour aux clients"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -95,27 +97,27 @@ export default function CustomerDetailPage() {
 
       {/* ── 3 Summary KPI Cards ───────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-[#E9EDF3] rounded-2xl p-5 shadow-xs">
           <p className="text-xs font-semibold text-slate-500 mb-1">Valeur Totale (LTV)</p>
-          <p className="text-2xl font-bold text-[#8C1A2B]">
-            {totalSpent.toLocaleString()} DH
+          <p className="text-2xl font-bold text-[#0B2A5B]">
+            {formatPrice(totalSpent)}
           </p>
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-[#E9EDF3] rounded-2xl p-5 shadow-xs">
           <p className="text-xs font-semibold text-slate-500 mb-1">Commandes Validées</p>
           <p className="text-2xl font-bold text-slate-900">{orders.length}</p>
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-[#E9EDF3] rounded-2xl p-5 shadow-xs">
           <p className="text-xs font-semibold text-slate-500 mb-1">Panier Moyen</p>
-          <p className="text-2xl font-bold text-slate-900">{avgBasket} DH</p>
+          <p className="text-2xl font-bold text-slate-900">{formatPrice(avgBasket)}</p>
         </div>
       </div>
 
       {/* ── Two Column Details ────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Left Column: Customer Profile & Addresses */}
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-xs space-y-4">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 pb-3 border-b border-[#E2E8F0]">
+        <div className="bg-white border border-[#E9EDF3] rounded-2xl p-6 shadow-xs space-y-4">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 pb-3 border-b border-[#E9EDF3]">
             Profil &amp; Coordonnées
           </h2>
 
@@ -142,13 +144,13 @@ export default function CustomerDetailPage() {
         </div>
 
         {/* Right Column: Order History */}
-        <div className="lg:col-span-2 bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-xs space-y-4">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 pb-3 border-b border-[#E2E8F0]">
+        <div className="lg:col-span-2 bg-white border border-[#E9EDF3] rounded-2xl p-6 shadow-xs space-y-4">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 pb-3 border-b border-[#E9EDF3]">
             Historique des Commandes ({orders.length})
           </h2>
 
           {orders.length > 0 ? (
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="divide-y divide-[#E9EDF3]">
               {orders.map((ord) => (
                 <div key={ord.id} className="py-3 flex items-center justify-between gap-4 text-xs">
                   <div>
@@ -158,11 +160,11 @@ export default function CustomerDetailPage() {
                     </span>
                   </div>
                   <div className="flex items-center gap-4">
-                    <span className="font-bold text-slate-900">{ord.total} DH</span>
+                    <span className="font-bold text-slate-900">{formatPrice(ord.total)}</span>
                     <StatusBadge status={ord.status} />
                     <Link
                       href={`/admin/orders/${ord.id}`}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#8C1A2B] hover:bg-slate-100 transition-colors"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B2A5B] hover:bg-slate-100 transition-colors"
                       title="Voir la commande"
                     >
                       <Eye className="w-4 h-4" />

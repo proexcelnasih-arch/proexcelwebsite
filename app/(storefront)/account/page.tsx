@@ -6,8 +6,8 @@ import { AccountDashboardClient } from "@/components/account/AccountDashboardCli
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Mon Compte — Papeterie Pro Excel",
-  description: "Gérez vos commandes, vos adresses de livraison et vos informations personnelles sur Papeterie Pro Excel.",
+  title: "Mon Compte",
+  description: "Gérez vos commandes, vos adresses de livraison et vos informations personnelles sur ProExcel.",
 }
 
 export default async function AccountPage() {

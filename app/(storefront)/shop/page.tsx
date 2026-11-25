@@ -3,7 +3,7 @@ import { getCatalogProducts, getAllCategories, getBrands } from "@/lib/supabase/
 import { ShopCatalog } from "@/components/shop/ShopCatalog"
 
 export const metadata: Metadata = {
-  title: "Toute la Boutique | ProExcel",
+  title: "Toute la Boutique",
   description:
     "Explorez l'ensemble de notre catalogue : livres scolaires, papeterie de marque, fournitures scolaires et de bureau au Maroc.",
 }

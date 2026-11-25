@@ -28,5 +28,9 @@ export default async function AdminLayout({
     redirect("/?error=unauthorized_admin_access")
   }
 
-  return <AdminShell>{children}</AdminShell>
+  return (
+    <div data-admin className="min-h-dvh bg-[#F3F5F9] text-[#0F172A] font-sans antialiased">
+      <AdminShell>{children}</AdminShell>
+    </div>
+  )
 }

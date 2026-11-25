@@ -24,6 +24,7 @@ export function formatProductListItem(
     id: product.id,
     name: product.name,
     slug: product.slug,
+    sku: product.sku ?? null,
     product_type: product.product_type,
     price: product.price,
     compare_at_price: product.compare_at_price,
@@ -40,6 +41,7 @@ export function formatProductListItem(
     category_name: product.categories?.name ?? null,
     brand_name: product.brands?.name ?? null,
     stock: product.stock_quantity,
+    min_stock_threshold: product.min_stock_threshold ?? 5,
     discount_percentage: discountPercentage,
   }
 }

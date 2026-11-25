@@ -6,8 +6,16 @@ import type { Database } from "./database"
 
 // ── Row types (shortcuts) ────────────────────────────────────
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"]
-export type Category = Database["public"]["Tables"]["categories"]["Row"]
-export type Brand = Database["public"]["Tables"]["brands"]["Row"]
+export type Category = Database["public"]["Tables"]["categories"]["Row"] & {
+  subtitle?: string | null
+  show_on_home?: boolean
+  show_in_menu?: boolean
+}
+export type Brand = Database["public"]["Tables"]["brands"]["Row"] & {
+  website_url?: string | null
+  display_order?: number
+  is_active?: boolean
+}
 export type Product = Database["public"]["Tables"]["products"]["Row"]
 export type ProductImage = Database["public"]["Tables"]["product_images"]["Row"]
 export type StockMovement = Database["public"]["Tables"]["stock_movements"]["Row"]
@@ -17,9 +25,37 @@ export type Address = Database["public"]["Tables"]["addresses"]["Row"]
 export type WishlistItem = Database["public"]["Tables"]["wishlist_items"]["Row"]
 export type Review = Database["public"]["Tables"]["reviews"]["Row"]
 export type Coupon = Database["public"]["Tables"]["coupons"]["Row"]
-export type HeroSlide = Database["public"]["Tables"]["hero_slides"]["Row"]
-export type PromoTile = Database["public"]["Tables"]["promo_tiles"]["Row"]
-export type StoreSettings = Database["public"]["Tables"]["store_settings"]["Row"]
+export type HeroSlide = Database["public"]["Tables"]["hero_slides"]["Row"] & {
+  mobile_image_url?: string | null
+  alt_text?: string | null
+  eyebrow?: string | null
+  cta2_text?: string | null
+  cta2_link?: string | null
+  text_color?: "clair" | "sombre" | string | null
+  overlay_opacity?: number | null
+  starts_at?: string | null
+  ends_at?: string | null
+}
+export type PromoTile = Database["public"]["Tables"]["promo_tiles"]["Row"] & {
+  image_url?: string | null
+  link_label?: string | null
+}
+export type StoreSettings = Database["public"]["Tables"]["store_settings"]["Row"] & {
+  whatsapp_number?: string | null
+  opening_hours?: string | null
+  delivery_delay_text?: string | null
+  shipping_fee?: number | null
+  return_window_days?: number | null
+  refund_delay_text?: string | null
+  return_shipping_policy?: string | null
+  price_includes_vat?: boolean | null
+  footer_config?: Record<string, any> | null
+  slider_settings?: {
+    autoplay?: boolean
+    interval?: number
+    transition?: "fondu" | "glissement"
+  } | null
+}
 
 export interface ProductVariant {
   id: string
@@ -59,6 +95,7 @@ export type ProductListItem = Pick<
   | "id"
   | "name"
   | "slug"
+  | "sku"
   | "product_type"
   | "price"
   | "compare_at_price"
@@ -76,6 +113,7 @@ export type ProductListItem = Pick<
   category_name?: string | null
   brand_name?: string | null
   stock?: number | null
+  min_stock_threshold?: number | null
   discount_percentage?: number | null
 }
 
@@ -313,3 +351,87 @@ export interface ToastMessage {
   description?: string
   duration?: number
 }
+
+// ── Storefront CMS Types ─────────────────────────────────────
+
+export interface HomepageSection {
+  id: string
+  key: string
+  name: string
+  eyebrow?: string | null
+  title?: string | null
+  subtitle?: string | null
+  is_visible: boolean
+  sort_order: number
+  config?: Record<string, any>
+  created_at?: string
+  updated_at?: string
+}
+
+export interface ServiceItem {
+  id: string
+  icon: string
+  title: string
+  subtitle?: string | null
+  display_order: number
+  is_active: boolean
+  created_at?: string
+  updated_at?: string
+}
+
+export interface FaqCategory {
+  id: string
+  name: string
+  slug: string
+  icon?: string | null
+  display_order: number
+  is_active: boolean
+  items?: FaqItem[]
+  created_at?: string
+  updated_at?: string
+}
+
+export interface FaqItem {
+  id: string
+  category_id?: string | null
+  question: string
+  answer: string
+  show_on_home: boolean
+  display_order: number
+  is_active: boolean
+  created_at?: string
+  updated_at?: string
+}
+
+export interface StaticPageBlock {
+  type: "heading" | "rich_text" | "image" | "steps_list" | "info_cards" | "lists" | "cta" | "accordion"
+  data: Record<string, any>
+}
+
+export interface StaticPage {
+  id: string
+  slug: string
+  title: string
+  intro?: string | null
+  blocks?: StaticPageBlock[]
+  seo_title?: string | null
+  seo_description?: string | null
+  is_published: boolean
+  created_at?: string
+  updated_at?: string
+}
+
+export interface ThemeSettings {
+  id: string
+  primary_color: string
+  accent_color: string
+  background_color: string
+  section_surface_color: string
+  text_color: string
+  footer_bg_color: string
+  advanced_overrides?: Record<string, string>
+  is_active: boolean
+  created_at?: string
+  updated_at?: string
+}
+

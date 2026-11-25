@@ -20,6 +20,8 @@ import { motion, AnimatePresence } from "framer-motion"
 import { Breadcrumb } from "@/components/ui/Breadcrumb"
 import { cn } from "@/lib/utils"
 import { STORE_INFO } from "@/lib/navigation"
+import { whatsappNumber, phone, brandName } from "@/lib/site-config"
+import type { FaqCategory as DbFaqCategory, FaqItem as DbFaqItem, StoreSettings, StaticPage } from "@/types"
 
 interface FAQItem {
   question: string
@@ -31,6 +33,23 @@ interface FAQCategory {
   title: string
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>
   items: FAQItem[]
+}
+
+const FAQ_ICON_MAP: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
+  ShoppingCart,
+  CreditCard,
+  Truck,
+  RotateCcw,
+  ShieldCheck,
+  User,
+  HelpCircle,
+  Phone,
+  MessageCircle,
+}
+
+function resolveFaqIcon(iconName?: string | null) {
+  if (!iconName) return HelpCircle
+  return FAQ_ICON_MAP[iconName] || HelpCircle
 }
 
 const FAQ_DATA: FAQCategory[] = [
@@ -152,7 +171,15 @@ const FAQ_DATA: FAQCategory[] = [
   },
 ]
 
-export function FAQClient() {
+export function FAQClient({
+  initialCategories,
+  staticPage,
+  storeSettings,
+}: {
+  initialCategories?: (DbFaqCategory & { items: DbFaqItem[] })[]
+  staticPage?: StaticPage | null
+  storeSettings?: StoreSettings | null
+} = {}) {
   const [activeTab, setActiveTab] = useState<string>("all")
   const [searchQuery, setSearchQuery] = useState("")
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({
@@ -160,22 +187,45 @@ export function FAQClient() {
     "livraison-0": true,
   })
 
+  const activeCategories: FAQCategory[] =
+    initialCategories && initialCategories.length > 0
+      ? initialCategories.map((c) => ({
+          id: c.slug || c.id,
+          title: c.name,
+          icon: resolveFaqIcon(c.icon),
+          items: (c.items || []).map((it) => ({
+            question: it.question,
+            answer: it.answer,
+          })),
+        }))
+      : FAQ_DATA
+
   function toggleItem(key: string) {
     setOpenItems((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
-  const filteredCategories = FAQ_DATA.map((cat) => {
-    if (activeTab !== "all" && cat.id !== activeTab) return null
-    const matchedItems = cat.items.filter(
-      (item) =>
-        item.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.answer.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-    if (matchedItems.length === 0) return null
-    return { ...cat, items: matchedItems }
-  }).filter(Boolean) as FAQCategory[]
+  const filteredCategories = activeCategories
+    .map((cat) => {
+      if (activeTab !== "all" && cat.id !== activeTab) return null
+      const matchedItems = cat.items.filter(
+        (item) =>
+          item.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          item.answer.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+      if (matchedItems.length === 0) return null
+      return { ...cat, items: matchedItems }
+    })
+    .filter(Boolean) as FAQCategory[]
 
-  const whatsappClean = STORE_INFO.whatsapp.replace(/[^0-9]/g, "")
+  const activeWhatsapp =
+    storeSettings?.whatsapp_number?.trim() ||
+    (storeSettings?.social_links as any)?.whatsapp?.trim() ||
+    whatsappNumber
+  const whatsappClean = activeWhatsapp.replace(/[^0-9]/g, "")
+  const pageTitle = staticPage?.title || "Comment pouvons-nous vous aider ?"
+  const pageIntro =
+    staticPage?.intro ||
+    "Trouvez des réponses rapides et claires à toutes vos questions sur les commandes, la livraison et nos produits."
 
   return (
     <div className="bg-[var(--color-background)] min-h-screen py-6 lg:py-10">
@@ -184,15 +234,15 @@ export function FAQClient() {
 
         {/* Hero Header */}
         <div className="text-center mt-6 mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-[var(--color-primary)] text-xs font-bold uppercase tracking-wider mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EEF3FB] text-[#0B2A5B] text-xs font-bold uppercase tracking-wider mb-3">
             <HelpCircle className="w-4 h-4" />
             <span>Centre d&apos;aide &amp; FAQ</span>
           </div>
           <h1 className="font-display font-bold text-3xl sm:text-4xl text-[var(--color-text-primary)] tracking-tight">
-            Comment pouvons-nous vous aider ?
+            {pageTitle}
           </h1>
           <p className="text-sm sm:text-base text-[var(--color-text-secondary)] mt-2 max-w-xl mx-auto">
-            Trouvez des réponses rapides et claires à toutes vos questions sur les commandes, la livraison et nos produits.
+            {pageIntro}
           </p>
 
           {/* Quick Search */}
@@ -203,7 +253,7 @@ export function FAQClient() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher une question (ex: délai de livraison, retour, paiement)…"
-              className="w-full h-12 pl-12 pr-4 bg-white border border-[var(--color-border)] rounded-2xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-[var(--color-primary)] focus:ring-3 focus:ring-[var(--color-primary)]/15 shadow-xs transition-all"
+              className="w-full h-12 pl-12 pr-4 bg-white border border-[#E2E8F0] rounded-2xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-[#0B2A5B] focus:ring-3 focus:ring-[#0B2A5B]/15 shadow-xs transition-all"
             />
           </div>
         </div>
@@ -216,13 +266,13 @@ export function FAQClient() {
             className={cn(
               "px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer",
               activeTab === "all"
-                ? "bg-[var(--color-primary)] text-white shadow-xs"
-                : "bg-white border border-[var(--color-border)] text-slate-600 hover:bg-slate-50"
+                ? "bg-[#0B2A5B] text-white shadow-xs"
+                : "bg-white border border-[#E2E8F0] text-slate-600 hover:bg-slate-50"
             )}
           >
             Toutes les questions
           </button>
-          {FAQ_DATA.map((cat) => {
+          {activeCategories.map((cat) => {
             const Icon = cat.icon
             const isActive = activeTab === cat.id
             return (
@@ -233,8 +283,8 @@ export function FAQClient() {
                 className={cn(
                   "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer",
                   isActive
-                    ? "bg-[var(--color-primary)] text-white shadow-xs"
-                    : "bg-white border border-[var(--color-border)] text-slate-600 hover:bg-slate-50"
+                    ? "bg-[#0B2A5B] text-white shadow-xs"
+                    : "bg-white border border-[#E2E8F0] text-slate-600 hover:bg-slate-50"
                 )}
               >
                 <Icon className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -252,10 +302,10 @@ export function FAQClient() {
               return (
                 <div
                   key={category.id}
-                  className="bg-white rounded-3xl border border-[var(--color-border)] p-6 sm:p-8 shadow-xs"
+                  className="bg-white rounded-3xl border border-[#E2E8F0] p-6 sm:p-8 shadow-xs"
                 >
-                  <div className="flex items-center gap-3 pb-4 mb-4 border-b border-[var(--color-border)]">
-                    <div className="w-8 h-8 rounded-lg bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-[var(--color-primary)] flex items-center justify-center">
+                  <div className="flex items-center gap-3 pb-4 mb-4 border-b border-[#E2E8F0]">
+                    <div className="w-8 h-8 rounded-lg bg-[#EEF3FB] text-[#0B2A5B] flex items-center justify-center">
                       <CategoryIcon className="w-4 h-4" strokeWidth={2} />
                     </div>
                     <h2 className="font-display font-bold text-lg text-[var(--color-text-primary)]">
@@ -270,7 +320,7 @@ export function FAQClient() {
                       return (
                         <div
                           key={idx}
-                          className="rounded-2xl border border-[var(--color-border)]/70 overflow-hidden transition-colors"
+                          className="rounded-2xl border border-[#E2E8F0] overflow-hidden transition-colors"
                         >
                           <button
                             type="button"
@@ -284,7 +334,7 @@ export function FAQClient() {
                             <div
                               className={cn(
                                 "w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center shrink-0 text-slate-600 transition-transform duration-200",
-                                isOpen && "rotate-180 bg-[var(--color-primary)] text-white"
+                                isOpen && "rotate-180 bg-[#0B2A5B] text-white"
                               )}
                             >
                               <ChevronDown className="w-4 h-4" strokeWidth={2} />
@@ -324,7 +374,7 @@ export function FAQClient() {
                   setSearchQuery("")
                   setActiveTab("all")
                 }}
-                className="h-10 px-5 rounded-xl bg-[var(--color-primary)] text-white text-xs font-bold hover:bg-[var(--color-primary-dark)]"
+                className="h-10 px-5 rounded-xl bg-[#0B2A5B] hover:bg-[#071A3D] text-white text-xs font-bold cursor-pointer transition-colors shadow-2xs"
               >
                 Réinitialiser la recherche
               </button>
@@ -333,9 +383,9 @@ export function FAQClient() {
         </div>
 
         {/* ── Still need help card ── */}
-        <div className="bg-gradient-to-br from-[#8C1A2B] to-[#5E0F1D] rounded-3xl p-8 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="bg-gradient-to-r from-[#071A3D] via-[#0B2A5B] to-[#123B7A] rounded-3xl p-8 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
-            <span className="text-xs uppercase font-extrabold tracking-widest text-[#E5C158] block mb-1">
+            <span className="text-xs uppercase font-extrabold tracking-widest text-white/80 block mb-1">
               Vous avez d&apos;autres questions ?
             </span>
             <h3 className="font-display font-bold text-2xl sm:text-3xl tracking-tight">
@@ -348,7 +398,7 @@ export function FAQClient() {
 
           <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0 w-full sm:w-auto">
             <a
-              href={`https://wa.me/${whatsappClean}?text=Bonjour%20Pro%20Excel,%20j'ai%20une%20question`}
+              href={`https://wa.me/${whatsappClean}?text=Bonjour%20${brandName},%20j'ai%20une%20question`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2.5 w-full sm:w-auto h-12 px-6 rounded-xl bg-[#25D366] text-white font-bold text-xs uppercase tracking-wider hover:bg-[#1EBE5D] hover:shadow-[0_0_24px_rgba(37,211,102,0.6)] hover:scale-105 active:scale-95 transition-all duration-200 shadow-md"

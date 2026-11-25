@@ -79,7 +79,7 @@ export default function StockHistoryPage() {
         return (
           <span
             className={`font-black text-xs px-2 py-0.5 rounded-md inline-flex items-center gap-1 ${
-              isPositive ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+              isPositive ? "bg-[#ECFDF3] text-[#16A34A]" : "bg-[#FEF2F2] text-[#DC2626]"
             }`}
           >
             {isPositive ? (
@@ -113,10 +113,10 @@ export default function StockHistoryPage() {
   return (
     <div className="space-y-6">
       {/* ── Top Bar ───────────────────────────────────────────── */}
-      <div className="flex items-center gap-3 pb-4 border-b border-[#E2E8F0]">
+      <div className="flex items-center gap-3 pb-4 border-b border-[#E9EDF3]">
         <Link
           href="/admin/inventory"
-          className="w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
+          className="w-9 h-9 rounded-xl border border-[#E9EDF3] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>

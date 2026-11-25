@@ -22,6 +22,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { createClient } from "@/lib/supabase/client"
 import { getSafeRedirectUrl } from "@/lib/auth/safe-redirect"
+import { PeLogo } from "@/components/layout/Navbar"
 
 type AuthMode = "login" | "register" | "forgot-password" | "reset-password"
 
@@ -39,7 +40,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs = 8000, errorMsg = "Déla
   ])
 }
 
-interface DarkGlassFieldProps {
+interface CleanAuthFieldProps {
   id: string
   label: string
   type?: string
@@ -54,7 +55,7 @@ interface DarkGlassFieldProps {
   rightElement?: React.ReactNode
 }
 
-function DarkGlassField({
+function CleanAuthField({
   id,
   label,
   type = "text",
@@ -67,24 +68,24 @@ function DarkGlassField({
   disabled = false,
   icon: Icon,
   rightElement,
-}: DarkGlassFieldProps) {
+}: CleanAuthFieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <label
         htmlFor={id}
-        className="text-[11px] font-bold uppercase tracking-wider text-slate-300"
+        className="text-sm font-medium text-[#0F172A]"
       >
         {label}
-        {required && <span className="ml-1 text-[#C9A227]" aria-hidden="true">*</span>}
+        {required && <span className="ml-1 text-[#DC2626]" aria-hidden="true">*</span>}
       </label>
 
       <div className="relative group">
         {/* Left Icon */}
-        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#C83E54] transition-colors duration-200 pointer-events-none">
+        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8] group-focus-within:text-[#0B2A5B] transition-colors duration-150 pointer-events-none">
           <Icon className="w-4.5 h-4.5" strokeWidth={1.75} />
         </div>
 
-        {/* Dark Glass Input */}
+        {/* Clean Input */}
         <input
           id={id}
           type={type}
@@ -96,11 +97,11 @@ function DarkGlassField({
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
           className={cn(
-            "w-full h-12 pl-11 pr-4 rounded-xl border text-sm text-white placeholder:text-neutral-500 bg-white/[0.04] backdrop-blur-xs outline-none transition-all duration-200",
-            "border-white/10 hover:border-white/20 focus:border-[#8C1A2B] focus:ring-2 focus:ring-[#8C1A2B]/40 focus:bg-white/[0.07]",
+            "w-full h-11 pl-11 pr-4 rounded-xl border text-sm text-[#0F172A] placeholder:text-[#94A3B8] bg-white outline-none transition-all duration-150",
+            "border-[#E2E8F0] hover:border-[#CBD5E1] focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             error
-              ? "border-red-500/80 bg-red-950/30"
+              ? "border-red-500 bg-red-50/30"
               : "",
             rightElement && "pr-11"
           )}
@@ -122,7 +123,7 @@ function DarkGlassField({
             animate={{ opacity: 1, y: 0, height: "auto" }}
             exit={{ opacity: 0, y: -4, height: 0 }}
             transition={{ duration: 0.15 }}
-            className="text-xs text-[#E5C158] font-bold flex items-center gap-1 mt-0.5"
+            className="text-xs text-[#DC2626] font-medium flex items-center gap-1 mt-0.5"
           >
             <span>•</span>
             <span>{error}</span>
@@ -413,505 +414,532 @@ export function AuthClient({ defaultMode = "login" }: { defaultMode?: AuthMode }
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.96, y: 15 }}
+      initial={{ opacity: 0, scale: 0.98, y: 10 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-      className="w-full max-w-[440px] mx-auto px-4"
+      transition={{ duration: 0.25, ease: "easeOut" }}
+      className="w-full max-w-4xl mx-auto px-4"
     >
-      {/* Floating Back Button & Security */}
-      <div className="flex items-center justify-between mb-4 px-1">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white transition-colors group"
-          aria-label="Retour à l'accueil"
-        >
-          <div className="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-white/10 group-hover:border-white/20 transition-all">
-            <ArrowLeft className="w-3.5 h-3.5 text-slate-300 group-hover:text-white transition-colors" strokeWidth={2} />
-          </div>
-          <span>Retour au site</span>
-        </Link>
-
-        <span className="inline-flex items-center gap-1.5 text-xs text-slate-300 font-medium bg-white/[0.04] border border-white/10 px-3 py-1.5 rounded-full backdrop-blur-xs">
-          <Lock className="w-3.5 h-3.5 text-[#C9A227]" strokeWidth={2} />
-          <span>Espace 100% sécurisé</span>
-        </span>
-      </div>
-
-      {/* ── Dark Glassmorphism Authentication Card ── */}
-      <div className="relative rounded-3xl p-7 sm:p-9 bg-white/[0.05] backdrop-blur-md border border-white/10 shadow-[0_25px_60px_rgba(0,0,0,0.85),0_0_40px_rgba(140,26,43,0.2)] overflow-hidden">
+      {/* Split Layout Card */}
+      <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[560px]">
         
-        {/* Top Luminous Ambient Glow */}
-        <div
-          className="absolute -top-24 left-1/2 -translate-x-1/2 w-56 h-56 bg-[#8C1A2B]/35 rounded-full blur-3xl pointer-events-none"
-          aria-hidden="true"
-        />
+        {/* Left Branding Panel (Desktop Only, ~42% width) */}
+        <div className="hidden md:flex md:col-span-5 bg-[#0B2A5B] p-8 lg:p-10 text-white flex-col justify-between relative overflow-hidden">
+          {/* Subtle decorative background shapes */}
+          <div className="absolute -bottom-12 -right-12 w-52 h-52 rounded-full bg-white/5 pointer-events-none" />
+          <div className="absolute top-1/4 -left-12 w-40 h-40 rounded-full bg-white/5 pointer-events-none" />
 
-        {/* Centered Brand Logo */}
-        <div className="flex flex-col items-center text-center mb-6 relative z-10">
-          <div className="mb-3">
-            <Image
-              src="/logo.png"
-              alt="PROEXCEL"
-              width={64}
-              height={64}
-              className="w-14 h-14 object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)]"
-              priority
-            />
+          {/* Top Brand Header */}
+          <div className="relative z-10">
+            <Link href="/" className="inline-flex items-center group">
+              <PeLogo forceWhite className="h-10" />
+            </Link>
+
+            <div className="mt-8">
+              <h2 className="text-2xl font-bold text-white tracking-tight leading-snug">
+                Bienvenue sur ProExcel
+              </h2>
+              <p className="text-xs text-white/75 mt-2 leading-relaxed">
+                Votre partenaire pour les fournitures scolaires, livres et articles de papeterie partout au Maroc.
+              </p>
+            </div>
           </div>
 
-          <h1 className="font-sans font-bold text-2xl sm:text-[28px] text-white tracking-tight leading-tight">
-            {mode === "login" && "Connexion"}
-            {mode === "register" && "Créer un compte"}
-            {mode === "forgot-password" && "Mot de passe oublié"}
-            {mode === "reset-password" && "Nouveau mot de passe"}
-          </h1>
+          {/* Value Propositions / Benefits */}
+          <div className="space-y-4 my-8 relative z-10">
+            {[
+              "Suivi de vos commandes en temps réel",
+              "Vos produits favoris et listes enregistrées",
+              "Paiement à la livraison partout au Maroc",
+            ].map((benefit) => (
+              <div key={benefit} className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-white shrink-0">
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                </div>
+                <span className="text-xs text-white/90 font-medium">{benefit}</span>
+              </div>
+            ))}
+          </div>
 
-          {mode === "login" && (
-            <p className="text-xs sm:text-sm text-slate-400 mt-2">
-              Pas encore de compte ?{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("register")
-                  setGlobalError("")
-                  setSuccessMsg("")
-                }}
-                className="font-bold text-[#C83E54] hover:text-[#E0536A] hover:underline ml-1 cursor-pointer transition-colors"
-              >
-                S&apos;inscrire
-              </button>
-            </p>
-          )}
-
-          {mode === "register" && (
-            <p className="text-xs text-white/80 mt-1.5">
-              Déjà un compte ?{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("login")
-                  setGlobalError("")
-                  setSuccessMsg("")
-                }}
-                className="font-bold text-[#E5C158] hover:text-white hover:underline ml-1 cursor-pointer"
-              >
-                Se connecter
-              </button>
-            </p>
-          )}
-
-          {mode === "forgot-password" && (
-            <p className="text-xs text-white/80 mt-1.5">
-              Entrez votre email pour recevoir un lien de réinitialisation.
-            </p>
-          )}
-
-          {mode === "reset-password" && (
-            <p className="text-xs text-white/80 mt-1.5">
-              Saisissez votre nouveau mot de passe ci-dessous.
-            </p>
-          )}
+          {/* Bottom Trust Note */}
+          <div className="pt-4 border-t border-white/10 text-xs text-white/60 relative z-10">
+            Besoin d&apos;assistance ? Contactez notre support WhatsApp dédié.
+          </div>
         </div>
 
-        {/* Global Success Notification */}
-        <AnimatePresence>
-          {successMsg && (
-            <motion.div
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mb-5 p-3.5 bg-emerald-950/80 border border-emerald-500/50 rounded-xl text-xs text-emerald-200 font-semibold flex items-start gap-2.5"
+        {/* Right Form Panel */}
+        <div className="col-span-1 md:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
+          {/* Top Navigation */}
+          <div className="flex items-center justify-between mb-6">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#0B2A5B] transition-colors"
+              aria-label="Retour au site"
             >
-              <Check className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" strokeWidth={2.5} />
-              <span>{successMsg}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              <ArrowLeft className="w-4 h-4" />
+              <span>Retour au site</span>
+            </Link>
 
-        {/* Global Error Notification */}
-        <AnimatePresence>
-          {globalError && (
-            <motion.div
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              role="alert"
-              className="mb-5 p-3.5 bg-red-950/80 border border-red-500/60 rounded-xl text-xs text-red-200 font-medium flex items-start gap-2.5"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
-              <span>{globalError}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* ── View: Email Confirmation Required State ── */}
-        {registeredEmailPending ? (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="text-center py-2 space-y-4 relative z-10"
-          >
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shadow-[0_0_20px_rgba(245,158,11,0.2)]">
-              <Inbox className="w-7 h-7" strokeWidth={1.75} />
+            {/* Mobile Brand Logo */}
+            <div className="md:hidden">
+              <PeLogo className="h-8" />
             </div>
+          </div>
 
-            <div>
-              <h3 className="text-base font-bold text-white mb-1.5">
-                Vérifiez votre boîte mail
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Un email de confirmation sécurisé a été envoyé à :
-              </p>
-              <p className="text-xs font-mono font-bold text-[#E5C158] mt-1 bg-white/10 py-1.5 px-3 rounded-lg border border-white/15 inline-block max-w-full truncate">
-                {registeredEmailPending}
-              </p>
-            </div>
+          {/* Form Title & Subtitle */}
+          <div className="mb-6">
+            <h1 className="text-2xl sm:text-[26px] font-semibold text-[#0B2A5B] tracking-tight">
+              {mode === "login" && "Connexion"}
+              {mode === "register" && "Créer un compte"}
+              {mode === "forgot-password" && "Mot de passe oublié"}
+              {mode === "reset-password" && "Nouveau mot de passe"}
+            </h1>
 
-            <p className="text-[11px] text-slate-400 leading-normal">
-              Cliquez sur le lien reçu par email pour valider votre compte et activer votre espace client.
-            </p>
-
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setRegisteredEmailPending(null)
-                  setMode("login")
-                  setSuccessMsg("Une fois confirmé dans vos emails, vous pouvez vous connecter ici.")
-                }}
-                className="w-full h-11 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition-colors cursor-pointer"
-              >
-                Retour à la page de connexion
-              </button>
-            </div>
-          </motion.div>
-        ) : (
-          /* ── View: Form Switcher ── */
-          <AnimatePresence mode="wait">
             {mode === "login" && (
-              /* Login Form */
-              <motion.form
-                key="dark-login-form"
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 10 }}
-                transition={{ duration: 0.2 }}
-                onSubmit={handleLogin}
-                noValidate
-                className="flex flex-col gap-4 relative z-10"
-              >
-                <DarkGlassField
-                  id="login-email"
-                  label="Email"
-                  type="email"
-                  value={loginEmail}
-                  onChange={setLoginEmail}
-                  error={loginErrors.email}
-                  disabled={loading}
-                  placeholder="nom@exemple.com"
-                  required
-                  autoComplete="email"
-                  icon={Mail}
-                />
+              <p className="text-xs sm:text-sm text-[#475569] mt-1.5">
+                Pas encore de compte ?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("register")
+                    setGlobalError("")
+                    setSuccessMsg("")
+                  }}
+                  className="font-semibold text-[#0B2A5B] hover:text-[#DC2626] hover:underline cursor-pointer transition-colors"
+                >
+                  S&apos;inscrire
+                </button>
+              </p>
+            )}
 
-                <div>
-                  <DarkGlassField
-                    id="login-password"
-                    label="Mot de passe"
-                    type={showLoginPwd ? "text" : "password"}
-                    value={loginPassword}
-                    onChange={setLoginPassword}
-                    error={loginErrors.password}
+            {mode === "register" && (
+              <p className="text-xs sm:text-sm text-[#475569] mt-1.5">
+                Déjà un compte ?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("login")
+                    setGlobalError("")
+                    setSuccessMsg("")
+                  }}
+                  className="font-semibold text-[#0B2A5B] hover:text-[#DC2626] hover:underline cursor-pointer transition-colors"
+                >
+                  Se connecter
+                </button>
+              </p>
+            )}
+
+            {mode === "forgot-password" && (
+              <p className="text-xs sm:text-sm text-[#475569] mt-1.5">
+                Entrez votre adresse email pour recevoir un lien de réinitialisation.
+              </p>
+            )}
+
+            {mode === "reset-password" && (
+              <p className="text-xs sm:text-sm text-[#475569] mt-1.5">
+                Saisissez votre nouveau mot de passe ci-dessous.
+              </p>
+            )}
+          </div>
+
+          {/* Global Success Notification */}
+          <AnimatePresence>
+            {successMsg && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="mb-5 p-3.5 bg-emerald-50 border border-emerald-300 rounded-xl text-xs text-emerald-900 font-medium flex items-start gap-2.5"
+              >
+                <Check className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" strokeWidth={2.5} />
+                <span>{successMsg}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Global Error Notification */}
+          <AnimatePresence>
+            {globalError && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                role="alert"
+                className="mb-5 p-3.5 bg-red-50 border border-red-300 rounded-xl text-xs text-red-900 font-medium flex items-start gap-2.5"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                <span>{globalError}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* ── View: Email Confirmation Required State ── */}
+          {registeredEmailPending ? (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="text-center py-4 space-y-4"
+            >
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-[#EEF3FB] border border-[#0B2A5B]/20 flex items-center justify-center text-[#0B2A5B]">
+                <Inbox className="w-7 h-7" strokeWidth={1.75} />
+              </div>
+
+              <div>
+                <h3 className="text-base font-bold text-[#0F172A] mb-1.5">
+                  Vérifiez votre boîte mail
+                </h3>
+                <p className="text-xs text-[#475569] leading-relaxed">
+                  Un email de confirmation sécurisé a été envoyé à :
+                </p>
+                <p className="text-xs font-mono font-bold text-[#0B2A5B] mt-1 bg-[#F6F8FC] py-1.5 px-3 rounded-lg border border-[#E2E8F0] inline-block max-w-full truncate">
+                  {registeredEmailPending}
+                </p>
+              </div>
+
+              <p className="text-xs text-[#475569] leading-normal">
+                Cliquez sur le lien reçu par email pour valider votre compte et activer votre espace client.
+              </p>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRegisteredEmailPending(null)
+                    setMode("login")
+                    setSuccessMsg("Une fois confirmé dans vos emails, vous pouvez vous connecter ici.")
+                  }}
+                  className="w-full h-11 rounded-xl bg-[#F6F8FC] hover:bg-[#EEF3FB] border border-[#E2E8F0] text-[#0B2A5B] text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Retour à la page de connexion
+                </button>
+              </div>
+            </motion.div>
+          ) : (
+            /* ── View: Form Switcher ── */
+            <AnimatePresence mode="wait">
+              {mode === "login" && (
+                /* Login Form */
+                <motion.form
+                  key="clean-login-form"
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 10 }}
+                  transition={{ duration: 0.2 }}
+                  onSubmit={handleLogin}
+                  noValidate
+                  className="flex flex-col gap-4"
+                >
+                  <CleanAuthField
+                    id="login-email"
+                    label="Adresse email"
+                    type="email"
+                    value={loginEmail}
+                    onChange={setLoginEmail}
+                    error={loginErrors.email}
                     disabled={loading}
-                    placeholder="••••••••"
+                    placeholder="nom@exemple.com"
                     required
-                    autoComplete="current-password"
+                    autoComplete="email"
+                    icon={Mail}
+                  />
+
+                  <div>
+                    <CleanAuthField
+                      id="login-password"
+                      label="Mot de passe"
+                      type={showLoginPwd ? "text" : "password"}
+                      value={loginPassword}
+                      onChange={setLoginPassword}
+                      error={loginErrors.password}
+                      disabled={loading}
+                      placeholder="••••••••"
+                      required
+                      autoComplete="current-password"
+                      icon={Lock}
+                      rightElement={
+                        <button
+                          type="button"
+                          onClick={() => setShowLoginPwd((p) => !p)}
+                          aria-label={showLoginPwd ? "Masquer" : "Afficher"}
+                          disabled={loading}
+                          className="text-[#94A3B8] hover:text-[#0B2A5B] transition-colors p-1 cursor-pointer"
+                        >
+                          {showLoginPwd ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+                        </button>
+                      }
+                    />
+
+                    <div className="flex items-center justify-between mt-3 px-0.5">
+                      <label className="flex items-center gap-2 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          defaultChecked
+                          disabled={loading}
+                          className="w-4 h-4 rounded border-[#CBD5E1] text-[#0B2A5B] focus:ring-[#0B2A5B] cursor-pointer accent-[#0B2A5B]"
+                        />
+                        <span className="text-xs text-[#475569]">
+                          Se souvenir de moi
+                        </span>
+                      </label>
+
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => {
+                          setMode("forgot-password")
+                          setGlobalError("")
+                          setSuccessMsg("")
+                        }}
+                        className="text-xs font-semibold text-[#0B2A5B] hover:text-[#DC2626] hover:underline underline-offset-4 transition-colors cursor-pointer"
+                      >
+                        Mot de passe oublié ?
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Primary Solid Red-600 Button */}
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="mt-2 w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-[#DC2626] hover:bg-red-700 active:scale-[0.98] text-white text-sm font-bold tracking-wide shadow-xs disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-150 cursor-pointer"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4.5 h-4.5 animate-spin" />
+                        <span>Connexion en cours...</span>
+                      </>
+                    ) : (
+                      <span>Se connecter</span>
+                    )}
+                  </button>
+                </motion.form>
+              )}
+
+              {mode === "register" && (
+                /* Signup Form */
+                <motion.form
+                  key="clean-register-form"
+                  initial={{ opacity: 0, x: 10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -10 }}
+                  transition={{ duration: 0.2 }}
+                  onSubmit={handleSignup}
+                  noValidate
+                  className="flex flex-col gap-4"
+                >
+                  <CleanAuthField
+                    id="signup-name"
+                    label="Nom complet"
+                    value={signupName}
+                    onChange={setSignupName}
+                    error={signupErrors.name}
+                    disabled={loading}
+                    placeholder="Yassine Benali"
+                    required
+                    autoComplete="name"
+                    icon={User}
+                  />
+
+                  <CleanAuthField
+                    id="signup-email"
+                    label="Adresse email"
+                    type="email"
+                    value={signupEmail}
+                    onChange={setSignupEmail}
+                    error={signupErrors.email}
+                    disabled={loading}
+                    placeholder="nom@exemple.com"
+                    required
+                    autoComplete="email"
+                    icon={Mail}
+                  />
+
+                  <CleanAuthField
+                    id="signup-password"
+                    label="Mot de passe"
+                    type={showSignupPwd ? "text" : "password"}
+                    value={signupPassword}
+                    onChange={setSignupPassword}
+                    error={signupErrors.password}
+                    disabled={loading}
+                    placeholder="Min. 8 caractères"
+                    required
+                    autoComplete="new-password"
                     icon={Lock}
                     rightElement={
                       <button
                         type="button"
-                        onClick={() => setShowLoginPwd((p) => !p)}
-                        aria-label={showLoginPwd ? "Masquer" : "Afficher"}
+                        onClick={() => setShowSignupPwd((p) => !p)}
+                        aria-label={showSignupPwd ? "Masquer" : "Afficher"}
                         disabled={loading}
-                        className="text-white/80 hover:text-[#E5C158] transition-colors p-1 cursor-pointer"
+                        className="text-[#94A3B8] hover:text-[#0B2A5B] transition-colors p-1 cursor-pointer"
                       >
-                        {showLoginPwd ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+                        {showSignupPwd ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
                       </button>
                     }
                   />
 
-                  <div className="flex items-center justify-between mt-3 px-0.5">
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        defaultChecked
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="mt-2 w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-[#DC2626] hover:bg-red-700 active:scale-[0.98] text-white text-sm font-bold tracking-wide shadow-xs disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-150 cursor-pointer"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4.5 h-4.5 animate-spin" />
+                        <span>Création du compte...</span>
+                      </>
+                    ) : (
+                      <span>Créer mon compte</span>
+                    )}
+                  </button>
+                </motion.form>
+              )}
+
+              {mode === "forgot-password" && (
+                /* Forgot Password Form */
+                <motion.div
+                  key="clean-forgot-form"
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                >
+                  {forgotSubmitted ? (
+                    <div className="text-center py-4 space-y-4">
+                      <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 border border-emerald-300 flex items-center justify-center text-emerald-600">
+                        <Mail className="w-6 h-6" strokeWidth={2} />
+                      </div>
+                      <div>
+                        <h3 className="text-base font-bold text-[#0F172A] mb-1">
+                          Lien envoyé
+                        </h3>
+                        <p className="text-xs text-[#475569] leading-relaxed">
+                          Si un compte correspond à <strong className="text-[#0F172A]">{forgotEmail}</strong>, vous recevrez un email contenant les instructions pour réinitialiser votre mot de passe.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotSubmitted(false)
+                          setMode("login")
+                        }}
+                        className="w-full h-11 rounded-xl bg-[#F6F8FC] hover:bg-[#EEF3FB] border border-[#E2E8F0] text-[#0B2A5B] text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        Retour à la connexion
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleForgotPassword} noValidate className="flex flex-col gap-4">
+                      <CleanAuthField
+                        id="forgot-email"
+                        label="Votre adresse email"
+                        type="email"
+                        value={forgotEmail}
+                        onChange={setForgotEmail}
+                        error={forgotError}
                         disabled={loading}
-                        className="w-4 h-4 rounded border-white/20 bg-white/5 text-[#8C1A2B] focus:ring-[#8C1A2B] focus:ring-offset-0 focus:ring-offset-transparent cursor-pointer accent-[#8C1A2B]"
+                        placeholder="nom@exemple.com"
+                        required
+                        autoComplete="email"
+                        icon={Mail}
                       />
-                      <span className="text-xs text-slate-300 font-medium">
-                        Se souvenir de moi
-                      </span>
-                    </label>
 
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => {
-                        setMode("forgot-password")
-                        setGlobalError("")
-                        setSuccessMsg("")
-                      }}
-                      className="text-xs font-semibold text-[#C9A227] hover:text-[#E0B83A] hover:underline underline-offset-4 transition-colors cursor-pointer"
-                    >
-                      Mot de passe oublié ?
-                    </button>
-                  </div>
-                </div>
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="mt-2 w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-[#DC2626] hover:bg-red-700 active:scale-[0.98] text-white text-sm font-bold tracking-wide shadow-xs disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-150 cursor-pointer"
+                      >
+                        {loading ? (
+                          <>
+                            <Loader2 className="w-4.5 h-4.5 animate-spin" />
+                            <span>Envoi en cours...</span>
+                          </>
+                        ) : (
+                          <span>Envoyer le lien</span>
+                        )}
+                      </button>
 
-                {/* Primary Solid Dark Red Button with Glow */}
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="mt-3 w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-[#8C1A2B] hover:bg-[#A32034] text-white text-sm font-bold uppercase tracking-wider shadow-[0_0_25px_rgba(140,26,43,0.45)] hover:shadow-[0_0_35px_rgba(140,26,43,0.7)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-4.5 h-4.5 animate-spin" />
-                      <span>Connexion en cours...</span>
-                    </>
-                  ) : (
-                    <span>SE CONNECTER</span>
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => setMode("login")}
+                        className="text-xs text-[#475569] hover:text-[#0B2A5B] transition-colors text-center cursor-pointer mt-1"
+                      >
+                        Annuler et revenir
+                      </button>
+                    </form>
                   )}
-                </button>
-              </motion.form>
-            )}
+                </motion.div>
+              )}
 
-            {mode === "register" && (
-              /* Signup Form */
-              <motion.form
-                key="dark-register-form"
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ duration: 0.2 }}
-                onSubmit={handleSignup}
-                noValidate
-                className="flex flex-col gap-4 relative z-10"
-              >
-                <DarkGlassField
-                  id="signup-name"
-                  label="Nom complet"
-                  value={signupName}
-                  onChange={setSignupName}
-                  error={signupErrors.name}
-                  disabled={loading}
-                  placeholder="Yassine Benali"
-                  required
-                  autoComplete="name"
-                  icon={User}
-                />
-
-                <DarkGlassField
-                  id="signup-email"
-                  label="Email"
-                  type="email"
-                  value={signupEmail}
-                  onChange={setSignupEmail}
-                  error={signupErrors.email}
-                  disabled={loading}
-                  placeholder="nom@exemple.com"
-                  required
-                  autoComplete="email"
-                  icon={Mail}
-                />
-
-                <DarkGlassField
-                  id="signup-password"
-                  label="Mot de passe"
-                  type={showSignupPwd ? "text" : "password"}
-                  value={signupPassword}
-                  onChange={setSignupPassword}
-                  error={signupErrors.password}
-                  disabled={loading}
-                  placeholder="Min. 8 caractères"
-                  required
-                  autoComplete="new-password"
-                  icon={Lock}
-                  rightElement={
-                    <button
-                      type="button"
-                      onClick={() => setShowSignupPwd((p) => !p)}
-                      aria-label={showSignupPwd ? "Masquer" : "Afficher"}
-                      disabled={loading}
-                      className="text-white/80 hover:text-[#E5C158] transition-colors p-1 cursor-pointer"
-                    >
-                      {showSignupPwd ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
-                    </button>
-                  }
-                />
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="mt-2 w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8C1A2B] to-[#B3495A] hover:from-[#B3495A] hover:to-[#8C1A2B] text-white text-sm font-extrabold uppercase tracking-wider shadow-[0_4px_25px_rgba(140,26,43,0.6)] hover:shadow-[0_0_35px_rgba(179,73,90,0.8)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
+              {mode === "reset-password" && (
+                /* Reset Password Form */
+                <motion.form
+                  key="clean-reset-form"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  onSubmit={handleResetPassword}
+                  noValidate
+                  className="flex flex-col gap-4"
                 >
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-4.5 h-4.5 animate-spin" />
-                      <span>Création du compte...</span>
-                    </>
-                  ) : (
-                    <span>Créer mon compte</span>
-                  )}
-                </button>
-              </motion.form>
-            )}
+                  <CleanAuthField
+                    id="reset-new-pwd"
+                    label="Nouveau mot de passe"
+                    type={showResetPwd ? "text" : "password"}
+                    value={resetPassword}
+                    onChange={setResetPassword}
+                    error={resetError}
+                    disabled={loading}
+                    placeholder="Min. 8 caractères"
+                    required
+                    autoComplete="new-password"
+                    icon={KeyRound}
+                    rightElement={
+                      <button
+                        type="button"
+                        onClick={() => setShowResetPwd((p) => !p)}
+                        aria-label={showResetPwd ? "Masquer" : "Afficher"}
+                        disabled={loading}
+                        className="text-[#94A3B8] hover:text-[#0B2A5B] transition-colors p-1 cursor-pointer"
+                      >
+                        {showResetPwd ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+                      </button>
+                    }
+                  />
 
-            {mode === "forgot-password" && (
-              /* Forgot Password Form */
-              <motion.div
-                key="dark-forgot-form"
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                className="relative z-10"
-              >
-                {forgotSubmitted ? (
-                  <div className="text-center py-2 space-y-4">
-                    <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.2)]">
-                      <Mail className="w-6 h-6" strokeWidth={2} />
-                    </div>
-                    <div>
-                      <h3 className="text-base font-bold text-white mb-1">
-                        Lien envoyé
-                      </h3>
-                      <p className="text-xs text-slate-300 leading-relaxed">
-                        Si un compte correspond à <strong className="text-white">{forgotEmail}</strong>, vous recevrez un email contenant les instructions pour réinitialiser votre mot de passe.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setForgotSubmitted(false)
-                        setMode("login")
-                      }}
-                      className="w-full h-11 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      Retour à la connexion
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleForgotPassword} noValidate className="flex flex-col gap-4">
-                    <DarkGlassField
-                      id="forgot-email"
-                      label="Votre adresse email"
-                      type="email"
-                      value={forgotEmail}
-                      onChange={setForgotEmail}
-                      error={forgotError}
-                      disabled={loading}
-                      placeholder="nom@exemple.com"
-                      required
-                      autoComplete="email"
-                      icon={Mail}
-                    />
+                  <CleanAuthField
+                    id="reset-confirm-pwd"
+                    label="Confirmer le mot de passe"
+                    type={showResetPwd ? "text" : "password"}
+                    value={resetConfirmPassword}
+                    onChange={setResetConfirmPassword}
+                    disabled={loading}
+                    placeholder="Répétez le mot de passe"
+                    required
+                    autoComplete="new-password"
+                    icon={KeyRound}
+                  />
 
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="mt-2 w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8C1A2B] to-[#B3495A] hover:from-[#B3495A] hover:to-[#8C1A2B] text-white text-sm font-extrabold uppercase tracking-wider shadow-[0_4px_25px_rgba(140,26,43,0.6)] hover:shadow-[0_0_35px_rgba(179,73,90,0.8)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
-                    >
-                      {loading ? (
-                        <>
-                          <Loader2 className="w-4.5 h-4.5 animate-spin" />
-                          <span>Envoi en cours...</span>
-                        </>
-                      ) : (
-                        <span>Envoyer le lien</span>
-                      )}
-                    </button>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="mt-2 w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-[#DC2626] hover:bg-red-700 active:scale-[0.98] text-white text-sm font-bold tracking-wide shadow-xs disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-150 cursor-pointer"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4.5 h-4.5 animate-spin" />
+                        <span>Mise à jour en cours...</span>
+                      </>
+                    ) : (
+                      <span>Mettre à jour le mot de passe</span>
+                    )}
+                  </button>
+                </motion.form>
+              )}
+            </AnimatePresence>
+          )}
 
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => setMode("login")}
-                      className="text-xs text-white/70 hover:text-white transition-colors text-center cursor-pointer mt-1"
-                    >
-                      Annuler et revenir
-                    </button>
-                  </form>
-                )}
-              </motion.div>
-            )}
-
-            {mode === "reset-password" && (
-              /* Reset Password Form */
-              <motion.form
-                key="dark-reset-form"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                onSubmit={handleResetPassword}
-                noValidate
-                className="flex flex-col gap-4 relative z-10"
-              >
-                <DarkGlassField
-                  id="reset-new-pwd"
-                  label="Nouveau mot de passe"
-                  type={showResetPwd ? "text" : "password"}
-                  value={resetPassword}
-                  onChange={setResetPassword}
-                  error={resetError}
-                  disabled={loading}
-                  placeholder="Min. 8 caractères"
-                  required
-                  autoComplete="new-password"
-                  icon={KeyRound}
-                  rightElement={
-                    <button
-                      type="button"
-                      onClick={() => setShowResetPwd((p) => !p)}
-                      aria-label={showResetPwd ? "Masquer" : "Afficher"}
-                      disabled={loading}
-                      className="text-white/80 hover:text-[#E5C158] transition-colors p-1 cursor-pointer"
-                    >
-                      {showResetPwd ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
-                    </button>
-                  }
-                />
-
-                <DarkGlassField
-                  id="reset-confirm-pwd"
-                  label="Confirmer le mot de passe"
-                  type={showResetPwd ? "text" : "password"}
-                  value={resetConfirmPassword}
-                  onChange={setResetConfirmPassword}
-                  disabled={loading}
-                  placeholder="Répétez le mot de passe"
-                  required
-                  autoComplete="new-password"
-                  icon={KeyRound}
-                />
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="mt-2 w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8C1A2B] to-[#B3495A] hover:from-[#B3495A] hover:to-[#8C1A2B] text-white text-sm font-extrabold uppercase tracking-wider shadow-[0_4px_25px_rgba(140,26,43,0.6)] hover:shadow-[0_0_35px_rgba(179,73,90,0.8)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-4.5 h-4.5 animate-spin" />
-                      <span>Mise à jour en cours...</span>
-                    </>
-                  ) : (
-                    <span>Mettre à jour le mot de passe</span>
-                  )}
-                </button>
-              </motion.form>
-            )}
-          </AnimatePresence>
-        )}
-
+        </div>
       </div>
     </motion.div>
   )

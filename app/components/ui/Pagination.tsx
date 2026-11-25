@@ -80,10 +80,10 @@ export function Pagination({
                 aria-label={`Page ${page}`}
                 aria-current={currentPage === page ? "page" : undefined}
                 className={cn(
-                  "w-9 h-9 flex items-center justify-center text-sm font-medium rounded-[var(--radius-md)] transition-all",
+                  "w-9 h-9 flex items-center justify-center text-sm font-medium rounded-xl transition-all",
                   currentPage === page
-                    ? "bg-[var(--color-primary)] text-white shadow-xs font-bold"
-                    : "border border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                    ? "bg-[#0B2A5B] text-white shadow-xs font-bold"
+                    : "border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                 )}
               >
                 {page}

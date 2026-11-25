@@ -8,6 +8,8 @@ import {
 } from "@/lib/supabase/queries"
 import { ProductDetailView } from "@/components/products/ProductDetailView"
 
+import { formatProductTitle } from "@/lib/utils"
+
 interface ProductPageProps {
   params: Promise<{
     slug: string
@@ -22,18 +24,19 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
   if (!product) {
     return {
-      title: "Produit non trouvé | ProExcel",
+      title: "Produit non trouvé",
     }
   }
 
   const primaryImg = product.images?.[0]?.url
+  const formattedTitle = formatProductTitle(product.name)
 
   return {
-    title: `${product.name} | ProExcel`,
-    description: product.seo_description || product.description || `Achetez ${product.name} chez ProExcel.`,
+    title: formattedTitle,
+    description: product.seo_description || product.description || `Achetez ${formattedTitle} chez ProExcel.`,
     openGraph: {
-      title: `${product.name} | ProExcel`,
-      description: product.seo_description || product.description || `Achetez ${product.name} chez ProExcel.`,
+      title: `${formattedTitle} | ProExcel`,
+      description: product.seo_description || product.description || `Achetez ${formattedTitle} chez ProExcel.`,
       images: primaryImg ? [{ url: primaryImg }] : [],
     },
   }

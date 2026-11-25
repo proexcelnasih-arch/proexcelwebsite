@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { Save, Check, ShoppingCart, ShieldAlert, Loader2 } from "lucide-react"
 import { recordAdminAuditAction } from "@/lib/admin/audit"
+import { SettingsSubnav } from "@/components/admin/SettingsSubnav"
 
 export default function OrderSettingsPage() {
   const [prefix, setPrefix] = useState("PE-2026-")
@@ -51,17 +52,17 @@ export default function OrderSettingsPage() {
   return (
     <form onSubmit={handleSave} className="space-y-6">
       {/* ── Top Bar ───────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E9EDF3]">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Paramètres des Commandes</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">Paramètres des Commandes</h1>
+          <p className="text-xs text-[#64748B] mt-0.5">
             Format de numérotation, statut par défaut et options de commande invité.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {savedSuccess && (
-            <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
+            <span className="text-xs font-bold text-[#16A34A] flex items-center gap-1">
               <Check className="w-4 h-4" /> Enregistré !
             </span>
           )}
@@ -69,7 +70,7 @@ export default function OrderSettingsPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 h-11 sm:h-10 px-5 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50 min-h-[44px]"
           >
             <Save className="w-4 h-4" />
             <span>Enregistrer</span>
@@ -77,15 +78,17 @@ export default function OrderSettingsPage() {
         </div>
       </div>
 
+      <SettingsSubnav />
+
       {/* ── Settings Form Body ────────────────────────────────── */}
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-xs space-y-5 max-w-2xl">
+      <div className="bg-white border border-[#E9EDF3] rounded-[20px] p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-16px_rgba(15,23,42,0.08)] space-y-5 max-w-2xl">
         <div className="space-y-1.5">
           <label className="text-xs font-bold text-slate-700">Préfixe du Numéro de Commande</label>
           <input
             type="text"
             value={prefix}
             onChange={(e) => setPrefix(e.target.value)}
-            className="w-full h-10 px-3.5 rounded-xl border border-[#E2E8F0] text-xs font-mono font-bold text-slate-900 outline-none focus:border-[#8C1A2B]"
+            className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-mono font-bold text-slate-900 outline-none focus:border-[#0B2A5B]"
           />
           <p className="text-[11px] text-slate-400">Exemple de résultat généré : {prefix}1050</p>
         </div>
@@ -95,7 +98,7 @@ export default function OrderSettingsPage() {
           <select
             value={defaultStatus}
             onChange={(e) => setDefaultStatus(e.target.value)}
-            className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] text-xs font-bold text-slate-800 bg-white outline-none focus:border-[#8C1A2B]"
+            className="w-full h-10 px-3 rounded-xl border border-[#E9EDF3] text-xs font-bold text-slate-800 bg-white outline-none focus:border-[#0B2A5B]"
           >
             <option value="pending">En attente de confirmation téléphonique (Recommandé)</option>
             <option value="confirmed">Confirmée automatiquement</option>
@@ -112,7 +115,7 @@ export default function OrderSettingsPage() {
               type="checkbox"
               checked={allowGuestCheckout}
               onChange={(e) => setAllowGuestCheckout(e.target.checked)}
-              className="w-4 h-4 rounded text-[#8C1A2B] focus:ring-[#8C1A2B]"
+              className="w-4 h-4 rounded text-[#0B2A5B] focus:ring-[#0B2A5B] accent-[#0B2A5B]"
             />
           </label>
 
@@ -125,7 +128,7 @@ export default function OrderSettingsPage() {
               type="checkbox"
               checked={autoEmailNotify}
               onChange={(e) => setAutoEmailNotify(e.target.checked)}
-              className="w-4 h-4 rounded text-[#8C1A2B] focus:ring-[#8C1A2B]"
+              className="w-4 h-4 rounded text-[#0B2A5B] focus:ring-[#0B2A5B] accent-[#0B2A5B]"
             />
           </label>
         </div>

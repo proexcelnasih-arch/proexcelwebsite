@@ -1,10 +1,19 @@
 import type { NavCategory } from "@/types"
+import {
+  phone,
+  whatsappNumber,
+  email,
+  address,
+  brandName,
+  socialUrls,
+  shippingInfo,
+} from "./site-config"
 
 // ── Primary navigation categories ────────────────────────────
 export const NAV_CATEGORIES: NavCategory[] = [
   {
     id: "school-books",
-    name: "Livres Scolaires",
+    name: "Manuels scolaires",
     slug: "livres-scolaires",
     icon: "BookOpen",
     children: [
@@ -55,7 +64,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
   },
   {
     id: "books",
-    name: "Livres",
+    name: "Lecture & Romans",
     slug: "livres",
     icon: "Book",
     children: [
@@ -125,17 +134,6 @@ export const NAV_CATEGORIES: NavCategory[] = [
     ],
   },
   {
-    id: "packs",
-    name: "Kits Scolaires",
-    slug: "kits-scolaires",
-    icon: "Package",
-    children: [
-      { id: "pack-primary", name: "Kit Primaire", slug: "kits-scolaires/primaire" },
-      { id: "pack-college", name: "Kit Collège", slug: "kits-scolaires/college" },
-      { id: "pack-lycee", name: "Kit Lycée", slug: "kits-scolaires/lycee" },
-    ],
-  },
-  {
     id: "new-arrivals",
     name: "Nouveautés",
     slug: "nouveautes",
@@ -153,24 +151,24 @@ export const NAV_CATEGORIES: NavCategory[] = [
 export const ANNOUNCEMENT_MESSAGES = [
   "Livraison partout au Maroc 🇲🇦",
   "Paiement à la livraison disponible",
-  "Livraison gratuite dès 299 DH d'achat",
+  `Livraison gratuite dès ${shippingInfo.freeShippingThreshold} DH d'achat`,
 ]
 
 // ── Store info ────────────────────────────────────────────────
-export const WHATSAPP_NUMBER = "+212715220300"
+export const WHATSAPP_NUMBER = `+${whatsappNumber}`
 
 export const SOCIAL_LINKS = {
-  instagram: "https://instagram.com",
-  facebook: "https://facebook.com",
+  instagram: socialUrls.instagram || "https://instagram.com",
+  facebook: socialUrls.facebook || "https://facebook.com",
 }
 
 export const STORE_INFO = {
-  name: "Papeterie Pro Excel",
+  name: brandName,
   tagline: "Fournitures Scolaires, de Bureau & Librairie",
-  phone: "07 15 22 03 00",
-  whatsapp: WHATSAPP_NUMBER,
-  email: "contact@proexcel.ma",
-  address: "Casablanca, Maroc",
+  phone: phone,
+  whatsapp: `+${whatsappNumber}`,
+  email: email,
+  address: address,
   hours: "Lun - Sam : 09h00 - 13h00 / 15h00 - 20h30",
   currency: "DH",
   currencyCode: "MAD",

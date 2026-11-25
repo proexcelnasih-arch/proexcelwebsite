@@ -19,6 +19,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  MessageCircle,
 } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Breadcrumb } from "@/components/ui/Breadcrumb"
@@ -26,7 +27,9 @@ import { ProductCard } from "@/components/products/ProductCard"
 import { ProductVideoModal } from "@/components/products/ProductVideoModal"
 import { StickyCrossSellWidget } from "@/components/products/StickyCrossSellWidget"
 import { RecentPurchaseToast } from "@/components/products/RecentPurchaseToast"
-import { formatPrice, calculateDiscount, cn } from "@/lib/utils"
+import { SafeImage } from "@/components/ui/SafeImage"
+import { formatPrice, calculateDiscount, cn, formatProductTitle } from "@/lib/utils"
+import { shippingInfo, whatsappNumber, phone } from "@/lib/site-config"
 import { addToCart } from "@/lib/cart"
 import { getWishlistProductIds, toggleWishlistProduct } from "@/lib/wishlist"
 import type { ProductListItem, ProductWithDetails, ProductVariant, RecentPurchase } from "@/types"
@@ -53,7 +56,9 @@ export function ProductDetailView({
   const [isAddedToCart, setIsAddedToCart] = useState(false)
   const [isZoomed, setIsZoomed] = useState(false)
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState<TabKey>("description")
+  const [activeTab, setActiveTab] = useState<TabKey>(
+    product.description ? "description" : "specifications"
+  )
   const [imgError, setImgError] = useState(false)
 
   // ── Variant Selection State ──────────────────────────────────
@@ -125,8 +130,10 @@ export function ProductDetailView({
   const brandName = product.brand?.name || product.brand_name
   const stockQty = product.stock_quantity ?? product.stock ?? 10
   const inStock = stockQty > 0
-  const ratingScore = product.average_rating || 5.0
-  const reviewCount = product.review_count || 128
+  const ratingScore = product.average_rating || 0
+  const reviewCount = product.review_count || 0
+  const hasRealReviews = Boolean(reviewCount > 0 && ratingScore > 0)
+  const formattedTitle = formatProductTitle(product.name)
 
   async function handleAddToCart() {
     setIsAddedToCart(true)
@@ -157,11 +164,13 @@ export function ProductDetailView({
   const breadcrumbItems = [
     { label: "Accueil", href: "/" },
     { label: categoryName, href: `/category/${categorySlug}` },
-    { label: product.name },
+    { label: formattedTitle },
   ]
 
   const tabs: { key: TabKey; label: string }[] = [
-    { key: "description", label: "Description détaillée" },
+    ...(product.description
+      ? [{ key: "description" as TabKey, label: "Description détaillée" }]
+      : []),
     { key: "specifications", label: "Caractéristiques" },
     { key: "details", label: "Détails & Avantages" },
     { key: "shipping", label: "Livraison & Retours" },
@@ -169,10 +178,10 @@ export function ProductDetailView({
 
   // ── Shared cart button class ───────────────────────────────
   const addToCartClass = cn(
-    "flex items-center justify-center gap-2.5 rounded-xl font-bold text-sm uppercase tracking-wider transition-all duration-200 shadow-md cursor-pointer",
+    "flex items-center justify-center gap-2.5 rounded-xl font-bold text-sm tracking-wide transition-all duration-150 shadow-xs cursor-pointer select-none",
     isAddedToCart
       ? "bg-emerald-600 text-white"
-      : "bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white active:bg-[#3D0A14]"
+      : "bg-[#DC2626] hover:bg-red-700 active:bg-red-800 text-white"
   )
 
   // ── Shared variant pill renderer ───────────────────────────
@@ -184,9 +193,9 @@ export function ProductDetailView({
           const currentSelected = selectedVariants[type] || groupVariants[0]
           return (
             <div key={type} className="space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-900">
+              <div className="flex items-center justify-between text-xs font-bold text-[#0F172A]">
                 <span className="uppercase tracking-wider">{type}</span>
-                <span className="text-slate-500 font-medium">{currentSelected?.label}</span>
+                <span className="text-[#475569] font-medium">{currentSelected?.label}</span>
               </div>
               <div className="flex flex-wrap gap-2.5">
                 {groupVariants.map((variant) => {
@@ -200,10 +209,10 @@ export function ProductDetailView({
                         setSelectedVariants((prev) => ({ ...prev, [type]: variant }))
                       }
                       className={cn(
-                        "px-5 py-2.5 rounded-full text-xs font-bold transition-all duration-150 cursor-pointer flex items-center gap-2",
+                        "px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer flex items-center gap-2",
                         isSelected
-                          ? "bg-[#FEF3C7] text-slate-900 border-2 border-amber-400 shadow-xs"
-                          : "bg-white text-slate-700 border border-slate-300 hover:border-slate-400 hover:bg-slate-50"
+                          ? "bg-[#EEF3FB] text-[#0B2A5B] border-2 border-[#0B2A5B] shadow-2xs"
+                          : "bg-white text-[#0F172A] border border-[#CBD5E1] hover:border-[#0B2A5B] hover:bg-[#F6F8FC]"
                       )}
                     >
                       <span>{variant.label}</span>
@@ -212,8 +221,8 @@ export function ProductDetailView({
                           className={cn(
                             "text-[10px] font-semibold px-1.5 py-0.5 rounded",
                             isSelected
-                              ? "bg-amber-200/80 text-amber-950"
-                              : "bg-slate-100 text-slate-600"
+                              ? "bg-[#0B2A5B]/10 text-[#0B2A5B]"
+                              : "bg-slate-100 text-[#475569]"
                           )}
                         >
                           {delta > 0 ? `+${delta} DH` : `${delta} DH`}
@@ -231,7 +240,7 @@ export function ProductDetailView({
   }
 
   return (
-    <div className="bg-[#FAF9F7] min-h-screen relative text-slate-800">
+    <div className="bg-[#F6F8FC] min-h-screen relative text-[#0F172A]">
 
       {/* ═══════════════════════════════════════════════════════
           MOBILE LAYOUT (< lg) — dedicated layout
@@ -239,10 +248,10 @@ export function ProductDetailView({
       <div className="lg:hidden">
 
         {/* Sticky top bar: back arrow + wishlist heart */}
-        <div className="sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-sm border-b border-slate-100">
+        <div className="sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0]">
           <Link
             href={`/category/${categorySlug}`}
-            className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-[#8C1A2B] transition-colors"
+            className="flex items-center gap-1.5 text-xs font-semibold text-[#0B2A5B] hover:text-[#DC2626] transition-colors"
             aria-label="Retour à la catégorie"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -254,8 +263,8 @@ export function ProductDetailView({
             className={cn(
               "w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer",
               isWishlisted
-                ? "border-[#8C1A2B] text-[#8C1A2B] bg-rose-50"
-                : "border-slate-300 text-slate-500 bg-white"
+                ? "border-[#DC2626] text-[#DC2626] bg-red-50"
+                : "border-[#E2E8F0] text-[#0F172A] bg-white"
             )}
             aria-label={isWishlisted ? "Retirer des favoris" : "Ajouter aux favoris"}
           >
@@ -264,36 +273,35 @@ export function ProductDetailView({
         </div>
 
         {/* Full-bleed product image with pagination dots */}
-        <div className="relative w-full aspect-square bg-white overflow-hidden">
+        <div className="relative w-full aspect-square bg-[#F6F8FC] overflow-hidden flex items-center justify-center">
           {discountPct > 0 && (
-            <div className="absolute top-3 left-3 z-10 w-11 h-11 rounded-full bg-[#8C1A2B] text-white font-extrabold text-[10px] uppercase tracking-wide flex items-center justify-center shadow-md select-none">
+            <span className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-md bg-[#DC2626] text-white font-bold text-xs shadow-md select-none">
               -{discountPct}%
-            </div>
+            </span>
           )}
           {product.video_url && (
             <button
               type="button"
               onClick={() => setIsVideoModalOpen(true)}
-              className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-full bg-slate-900/85 text-white text-xs font-bold flex items-center gap-1.5 shadow-md cursor-pointer"
+              className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-full bg-[#0B2A5B]/90 text-white text-xs font-bold flex items-center gap-1.5 shadow-md cursor-pointer"
               aria-label="Regarder la vidéo"
             >
-              <Play className="w-3 h-3 fill-current text-[#C9A227]" />
+              <Play className="w-3 h-3 fill-current text-white" />
               <span>Vidéo</span>
             </button>
           )}
           {currentImage ? (
-            <Image
+            <SafeImage
               src={currentImage}
               alt={product.name}
               fill
               priority
               sizes="100vw"
-              className="object-contain p-6"
+              className="object-contain mix-blend-multiply p-6"
               unoptimized
-              onError={() => setImgError(true)}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-slate-400 text-sm">
+            <div className="w-full h-full flex items-center justify-center text-[#475569] text-sm">
               Pas d&apos;image disponible
             </div>
           )}
@@ -309,8 +317,8 @@ export function ProductDetailView({
                   className={cn(
                     "rounded-full transition-all duration-150 cursor-pointer",
                     selectedImageIndex === i
-                      ? "w-5 h-1.5 bg-[#8C1A2B]"
-                      : "w-1.5 h-1.5 bg-slate-400/50"
+                      ? "w-5 h-1.5 bg-[#0B2A5B]"
+                      : "w-1.5 h-1.5 bg-[#CBD5E1]"
                   )}
                   aria-label={`Image ${i + 1}`}
                 />
@@ -345,46 +353,53 @@ export function ProductDetailView({
         <div className="bg-white px-4 pt-5 pb-36 space-y-5">
           {/* Category + Brand */}
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{categoryName}</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">{categoryName}</span>
             {brandName && (
               <>
-                <span className="text-slate-300">•</span>
-                <span className="text-[11px] font-bold text-slate-500">{brandName}</span>
+                <span className="text-[#CBD5E1]">•</span>
+                <span className="text-[11px] font-semibold text-[#0B2A5B]">{brandName}</span>
               </>
             )}
           </div>
 
-          {/* Title */}
-          <h1 className="text-xl font-extrabold text-slate-900 leading-tight">{product.name}</h1>
+          {/* Title: full title without truncation */}
+          <h1 className="text-xl sm:text-2xl font-semibold text-[#0F172A] leading-tight">{formattedTitle}</h1>
 
-          {/* Stars */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-0.5">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <Star
-                  key={s}
-                  className={cn(
-                    "w-3.5 h-3.5",
-                    s <= Math.round(ratingScore)
-                      ? "fill-[#EAB308] text-[#EAB308]"
-                      : "fill-slate-200 text-slate-200"
-                  )}
-                  strokeWidth={1.5}
-                />
-              ))}
+          {/* Stars — Only when real reviews exist */}
+          {hasRealReviews && (
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-0.5">
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <Star
+                    key={s}
+                    className={cn(
+                      "w-3.5 h-3.5",
+                      s <= Math.round(ratingScore)
+                        ? "fill-[#F59E0B] text-[#F59E0B]"
+                        : "fill-slate-200 text-slate-200"
+                    )}
+                    strokeWidth={1.5}
+                  />
+                ))}
+              </div>
+              <span className="text-xs font-bold text-[#0F172A]">{ratingScore.toFixed(1)}</span>
+              <span className="text-xs text-[#475569]">({reviewCount} avis)</span>
             </div>
-            <span className="text-xs font-bold text-slate-700">{ratingScore}</span>
-            <span className="text-xs text-slate-400">({reviewCount} avis)</span>
-          </div>
+          )}
 
           {/* Price */}
           <div className="flex items-baseline gap-3 flex-wrap">
-            <span className="text-3xl font-black text-slate-900">{formatPrice(effectivePrice)}</span>
+            <span className={cn(
+              "text-3xl font-bold tracking-tight",
+              discountPct > 0 ? "text-[#DC2626]" : "text-[#0F172A]"
+            )}>
+              {formatPrice(effectivePrice)}
+            </span>
             {discountPct > 0 && effectiveCompareAt && (
-              <span className="text-lg text-slate-400 line-through">{formatPrice(effectiveCompareAt)}</span>
+              <span className="text-lg text-[#475569] line-through font-normal">{formatPrice(effectiveCompareAt)}</span>
             )}
             {discountPct > 0 && (
-              <span className="px-2 py-0.5 text-xs font-bold text-emerald-800 bg-emerald-100 rounded-full">
+              <span className="px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-50 rounded-md">
                 Économisez {discountPct}%
               </span>
             )}
@@ -392,7 +407,7 @@ export function ProductDetailView({
 
           {/* Short description */}
           {product.short_description && (
-            <p className="text-sm text-slate-600 leading-relaxed">{product.short_description}</p>
+            <p className="text-sm text-[#475569] leading-relaxed">{product.short_description}</p>
           )}
 
           {/* Variants */}
@@ -400,48 +415,54 @@ export function ProductDetailView({
 
           {/* Social proof — only when real count > 0 */}
           {purchasesTodayCount > 0 && (
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-100">
-              <Flame className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
-              <span className="text-xs font-semibold text-slate-700">
-                <strong className="text-slate-900">{purchasesTodayCount} personnes</strong> ont commandé ce produit aujourd&apos;hui
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-[#EEF3FB] border border-[#0B2A5B]/15">
+              <Flame className="w-4 h-4 text-[#DC2626] fill-[#DC2626] shrink-0" />
+              <span className="text-xs font-semibold text-[#0F172A]">
+                <strong>{purchasesTodayCount} personnes</strong> ont commandé ce produit aujourd&apos;hui
               </span>
             </div>
           )}
 
-          {/* Trust badges — ProExcel stationery, French */}
+          {/* Trust badges — 3 clean bullets from site-config */}
           <div className="grid grid-cols-3 gap-2 pt-2">
             {[
-              { Icon: Truck, label: "Livraison Maroc", sub: "24h–48h" },
-              { Icon: ShieldCheck, label: "100% Authentique", sub: "Marques officielles" },
-              { Icon: CreditCard, label: "Paiement livraison", sub: "Cash à réception" },
+              { Icon: Truck, label: "Livraison Maroc", sub: shippingInfo.deliveryDelay },
+              { Icon: CreditCard, label: "Paiement livraison", sub: "À réception" },
+              { Icon: MessageCircle, label: "Support WhatsApp", sub: "Assistance rapide" },
             ].map(({ Icon, label, sub }) => (
-              <div key={label} className="flex flex-col items-center text-center gap-1 p-2 rounded-xl bg-slate-50">
-                <Icon className="w-5 h-5 text-[#8C1A2B]" strokeWidth={1.75} />
-                <p className="text-[10px] font-bold text-slate-800 leading-tight">{label}</p>
-                <p className="text-[9px] text-slate-500">{sub}</p>
+              <div key={label} className="flex flex-col items-center text-center gap-1 p-2 rounded-xl bg-[#F6F8FC] border border-[#E2E8F0]">
+                <Icon className="w-5 h-5 text-[#0B2A5B]" strokeWidth={1.75} />
+                <p className="text-[10px] font-bold text-[#0F172A] leading-tight">{label}</p>
+                <p className="text-[9px] text-[#475569]">{sub}</p>
               </div>
             ))}
           </div>
+
+          {/* Inline Cross-sell for mobile */}
+          <StickyCrossSellWidget
+            relatedProduct={relatedProducts[0] || null}
+            currentProductId={product.id}
+          />
         </div>
 
         {/* ── Pinned bottom buy bar ──────────────────────────── */}
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+        <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#E2E8F0] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
           <div className="flex items-center gap-3">
             {/* Quantity stepper */}
-            <div className="flex items-center border border-slate-300 rounded-xl bg-slate-50 h-12 shrink-0">
+            <div className="flex items-center border border-[#CBD5E1] rounded-xl bg-[#F6F8FC] h-12 shrink-0">
               <button
                 type="button"
                 onClick={() => setQuantity(Math.max(1, quantity - 1))}
                 disabled={quantity <= 1}
-                className="w-10 h-full flex items-center justify-center text-slate-600 disabled:opacity-30 cursor-pointer"
+                className="w-10 h-full flex items-center justify-center text-[#475569] disabled:opacity-30 cursor-pointer"
               >
                 <Minus className="w-4 h-4" strokeWidth={2} />
               </button>
-              <span className="w-8 text-center font-bold text-sm text-slate-900 select-none">{quantity}</span>
+              <span className="w-8 text-center font-bold text-sm text-[#0F172A] select-none">{quantity}</span>
               <button
                 type="button"
                 onClick={() => setQuantity(quantity + 1)}
-                className="w-10 h-full flex items-center justify-center text-slate-600 cursor-pointer"
+                className="w-10 h-full flex items-center justify-center text-[#475569] cursor-pointer"
               >
                 <Plus className="w-4 h-4" strokeWidth={2} />
               </button>
@@ -474,60 +495,59 @@ export function ProductDetailView({
       {/* ═══════════════════════════════════════════════════════
           DESKTOP LAYOUT (≥ lg)
           ═══════════════════════════════════════════════════════ */}
-      <div className="hidden lg:block py-10">
-        <div className="container-site max-w-7xl">
+      <div className="hidden lg:block py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           {/* Breadcrumb */}
-          <div className="mb-8">
+          <div className="mb-6">
             <Breadcrumb items={breadcrumbItems} />
           </div>
 
           {/* Main Product Box */}
-          <div className="bg-white rounded-3xl border border-slate-200/90 p-8 lg:p-12 shadow-sm mb-14">
-            <div className="grid grid-cols-12 gap-10 lg:gap-14 items-start">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 lg:p-8 shadow-xs mb-10">
+            <div className="grid grid-cols-12 gap-8 lg:gap-10 items-start">
 
               {/* LEFT — Gallery */}
               <div className="col-span-6 flex flex-col gap-4 sticky top-24">
 
                 {/* Main image */}
-                <div className="relative aspect-square bg-[#F8F9FA] border border-slate-200/80 rounded-3xl overflow-hidden group shadow-xs">
+                <div className="relative aspect-square bg-[#F6F8FC] border border-[#E2E8F0] rounded-2xl overflow-hidden group shadow-2xs flex items-center justify-center p-6">
 
                   {/* SALE badge — only when a real discount exists */}
                   {discountPct > 0 && (
-                    <div className="absolute top-4 left-4 z-10 w-12 h-12 rounded-full bg-[#8C1A2B] text-white font-extrabold text-[11px] uppercase tracking-wider flex items-center justify-center shadow-lg select-none">
+                    <span className="absolute top-4 left-4 z-10 px-2.5 py-1 rounded-md bg-[#DC2626] text-white font-bold text-xs shadow-md select-none">
                       -{discountPct}%
-                    </div>
+                    </span>
                   )}
 
                   {product.video_url && (
                     <button
                       type="button"
                       onClick={() => setIsVideoModalOpen(true)}
-                      className="absolute top-4 right-4 z-10 px-3 py-1.5 rounded-full bg-slate-900/85 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 backdrop-blur-sm transition-all shadow-md cursor-pointer hover:scale-105"
+                      className="absolute top-4 right-4 z-10 px-3 py-1.5 rounded-full bg-[#0B2A5B]/90 hover:bg-[#0B2A5B] text-white text-xs font-bold flex items-center gap-1.5 backdrop-blur-sm transition-all shadow-md cursor-pointer hover:scale-105"
                       aria-label="Regarder la vidéo de démonstration"
                     >
-                      <Play className="w-3.5 h-3.5 fill-current text-[#C9A227]" />
+                      <Play className="w-3.5 h-3.5 fill-current text-white" />
                       <span>Vidéo</span>
                     </button>
                   )}
 
                   {currentImage ? (
-                    <Image
+                    <SafeImage
                       src={currentImage}
                       alt={product.name}
                       fill
                       priority
                       sizes="(max-width: 1024px) 100vw, 45vw"
                       className={cn(
-                        "object-contain p-6 sm:p-8 transition-transform duration-300 ease-out",
+                        "object-contain mix-blend-multiply p-6 sm:p-8 transition-transform duration-300 ease-out",
                         isZoomed ? "scale-130 cursor-zoom-out" : "group-hover:scale-105 cursor-zoom-in"
                       )}
                       unoptimized
                       onClick={() => setIsZoomed(!isZoomed)}
-                      onError={() => setImgError(true)}
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-slate-400">
+                    <div className="w-full h-full flex items-center justify-center text-[#475569]">
                       Pas d&apos;image disponible
                     </div>
                   )}
@@ -535,7 +555,7 @@ export function ProductDetailView({
                   <button
                     type="button"
                     onClick={() => setIsZoomed(!isZoomed)}
-                    className="absolute bottom-4 right-4 p-2.5 rounded-full bg-white text-slate-700 shadow-md hover:bg-slate-50 transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
+                    className="absolute bottom-4 right-4 p-2.5 rounded-full bg-white text-[#0F172A] border border-[#E2E8F0] shadow-md hover:bg-[#F6F8FC] transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
                     aria-label="Agrandir l'image"
                   >
                     <ZoomIn className="w-4 h-4" strokeWidth={2} />
@@ -553,20 +573,20 @@ export function ProductDetailView({
                           type="button"
                           onClick={() => setSelectedImageIndex(idx)}
                           className={cn(
-                            "relative aspect-square rounded-2xl overflow-hidden border-2 bg-[#F8F9FA] transition-all duration-150 cursor-pointer p-1.5",
+                            "relative aspect-square rounded-xl overflow-hidden border bg-[#F6F8FC] transition-all duration-150 cursor-pointer p-1.5",
                             isSelected
-                              ? "border-[#8C1A2B] ring-2 ring-[#8C1A2B]/20 shadow-sm"
-                              : "border-slate-200 opacity-70 hover:opacity-100 hover:border-slate-300"
+                              ? "border-[#0B2A5B] ring-2 ring-[#0B2A5B]/20 shadow-2xs"
+                              : "border-[#E2E8F0] opacity-75 hover:opacity-100 hover:border-[#0B2A5B]"
                           )}
                           aria-label={`Sélectionner vue produit ${idx + 1}`}
                         >
-                          <Image
+                          <SafeImage
                             src={img}
                             alt={`${product.name} miniature ${idx + 1}`}
                             fill
                             sizes="120px"
                             unoptimized
-                            className="object-contain p-1"
+                            className="object-contain mix-blend-multiply p-1"
                           />
                         </button>
                       )
@@ -579,53 +599,58 @@ export function ProductDetailView({
               <div className="col-span-6 flex flex-col pt-1">
 
                 {/* Category & Brand */}
-                <div className="flex items-center gap-2 mb-2.5">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{categoryName}</span>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#475569]">{categoryName}</span>
                   {brandName && (
                     <>
-                      <span className="text-slate-300">•</span>
-                      <span className="text-xs font-bold text-slate-600">{brandName}</span>
+                      <span className="text-[#CBD5E1]">•</span>
+                      <span className="text-xs font-semibold text-[#0B2A5B]">{brandName}</span>
                     </>
                   )}
                 </div>
 
-                {/* Title */}
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 leading-tight mb-3 tracking-tight">
-                  {product.name}
+                {/* Title: full title without truncation */}
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-[#0F172A] leading-tight mb-3 tracking-tight">
+                  {formattedTitle}
                 </h1>
 
-                {/* Stars */}
-                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
-                  <div className="flex items-center gap-1" aria-label={`Note: ${ratingScore} sur 5`}>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
-                        key={star}
-                        className={cn(
-                          "w-4 h-4",
-                          star <= Math.round(ratingScore)
-                            ? "fill-[#EAB308] text-[#EAB308]"
-                            : "fill-slate-200 text-slate-200"
-                        )}
-                        strokeWidth={1.5}
-                      />
-                    ))}
+                {/* Stars — Only when real reviews exist */}
+                {hasRealReviews && (
+                  <div className="flex items-center gap-2 mb-4 pb-3 border-b border-[#E2E8F0]">
+                    <div className="flex items-center gap-1" aria-label={`Note: ${ratingScore} sur 5`}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          className={cn(
+                            "w-4 h-4",
+                            star <= Math.round(ratingScore)
+                              ? "fill-[#F59E0B] text-[#F59E0B]"
+                              : "fill-slate-200 text-slate-200"
+                          )}
+                          strokeWidth={1.5}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-sm font-bold text-[#0F172A]">{ratingScore.toFixed(1)}</span>
+                    <span className="text-xs text-[#475569] font-medium">({reviewCount} avis vérifiés)</span>
                   </div>
-                  <span className="text-sm font-bold text-slate-800">{ratingScore}</span>
-                  <span className="text-xs text-slate-500 font-medium">({reviewCount} avis vérifiés)</span>
-                </div>
+                )}
 
                 {/* Price */}
                 <div className="mb-6 flex items-baseline gap-3 flex-wrap">
-                  <span className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                  <span className={cn(
+                    "text-3xl sm:text-4xl font-bold tracking-tight",
+                    discountPct > 0 ? "text-[#DC2626]" : "text-[#0F172A]"
+                  )}>
                     {formatPrice(effectivePrice)}
                   </span>
                   {discountPct > 0 && effectiveCompareAt && (
-                    <span className="text-xl text-slate-400 line-through font-medium">
+                    <span className="text-xl text-[#475569] line-through font-normal">
                       {formatPrice(effectiveCompareAt)}
                     </span>
                   )}
                   {discountPct > 0 && (
-                    <span className="px-2.5 py-0.5 text-xs font-bold text-emerald-800 bg-emerald-100 rounded-full">
+                    <span className="px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-50 rounded-md">
                       Économisez {discountPct}%
                     </span>
                   )}
@@ -633,12 +658,12 @@ export function ProductDetailView({
 
                 {/* Short description */}
                 {product.short_description && (
-                  <p className="text-sm text-slate-600 leading-relaxed mb-6">{product.short_description}</p>
+                  <p className="text-sm text-[#475569] leading-relaxed mb-6">{product.short_description}</p>
                 )}
 
                 {/* Variants — only when product has real variant rows */}
                 {hasVariants && (
-                  <div className="mb-8">
+                  <div className="mb-6">
                     {renderVariants()}
                   </div>
                 )}
@@ -648,38 +673,38 @@ export function ProductDetailView({
                   <div className="flex items-center gap-3">
 
                     {/* Quantity selector */}
-                    <div className="flex items-center border border-slate-300 rounded-xl bg-slate-50 h-13 shrink-0">
+                    <div className="flex items-center border border-[#CBD5E1] rounded-xl bg-[#F6F8FC] h-12 shrink-0">
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.85 }}
                         onClick={() => setQuantity(Math.max(1, quantity - 1))}
                         disabled={quantity <= 1}
-                        className="w-11 h-full flex items-center justify-center text-slate-600 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
+                        className="w-11 h-full flex items-center justify-center text-[#475569] hover:text-[#0F172A] disabled:opacity-30 cursor-pointer"
                         aria-label="Diminuer la quantité"
                       >
                         <Minus className="w-4 h-4" strokeWidth={2} />
                       </motion.button>
-                      <span className="w-10 text-center font-bold text-sm text-slate-900 select-none">
+                      <span className="w-10 text-center font-bold text-sm text-[#0F172A] select-none">
                         {quantity}
                       </span>
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.85 }}
                         onClick={() => setQuantity(quantity + 1)}
-                        className="w-11 h-full flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer"
+                        className="w-11 h-full flex items-center justify-center text-[#475569] hover:text-[#0F172A] cursor-pointer"
                         aria-label="Augmenter la quantité"
                       >
                         <Plus className="w-4 h-4" strokeWidth={2} />
                       </motion.button>
                     </div>
 
-                    {/* Add to Cart — ProExcel burgundy (#8C1A2B) */}
+                    {/* Add to Cart — Solid Red-600 */}
                     <motion.button
                       type="button"
                       whileTap={{ scale: 0.98 }}
                       onClick={handleAddToCart}
                       disabled={!inStock}
-                      className={cn(addToCartClass, "flex-1 h-13 px-6")}
+                      className={cn(addToCartClass, "flex-1 h-12 px-6")}
                     >
                       {isAddedToCart ? (
                         <>
@@ -699,10 +724,10 @@ export function ProductDetailView({
                       type="button"
                       onClick={handleToggleWishlist}
                       className={cn(
-                        "w-13 h-13 rounded-xl border flex items-center justify-center transition-colors shrink-0 cursor-pointer shadow-xs",
+                        "w-12 h-12 rounded-xl border flex items-center justify-center transition-colors shrink-0 cursor-pointer shadow-2xs",
                         isWishlisted
-                          ? "border-[#8C1A2B] text-[#8C1A2B] bg-rose-50"
-                          : "border-slate-300 text-slate-500 hover:text-slate-900 hover:border-slate-400 bg-white"
+                          ? "border-[#DC2626] text-[#DC2626] bg-red-50"
+                          : "border-[#E2E8F0] text-[#0F172A] hover:border-[#0B2A5B] bg-white"
                       )}
                       aria-label={isWishlisted ? "Retirer des favoris" : "Ajouter aux favoris"}
                     >
@@ -713,54 +738,67 @@ export function ProductDetailView({
 
                 {/* Social proof — only when real count > 0, no fake initials */}
                 {purchasesTodayCount > 0 && (
-                  <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-100/80 mb-6">
-                    <Flame className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
-                    <span className="text-xs font-semibold text-slate-700">
-                      <strong className="text-slate-900">{purchasesTodayCount} personnes</strong> ont commandé ce produit aujourd&apos;hui
+                  <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#EEF3FB] border border-[#0B2A5B]/15 mb-6">
+                    <Flame className="w-4 h-4 text-[#DC2626] fill-[#DC2626] shrink-0" />
+                    <span className="text-xs font-semibold text-[#0F172A]">
+                      <strong>{purchasesTodayCount} personnes</strong> ont commandé ce produit aujourd&apos;hui
                     </span>
                   </div>
                 )}
 
-                {/* Trust badges — ProExcel stationery store, French copy */}
-                <div className="space-y-3 pt-2 border-t border-slate-100">
-                  <div className="flex items-center gap-3 text-xs text-slate-700">
-                    <div className="w-8 h-8 rounded-full bg-[#8C1A2B]/10 flex items-center justify-center shrink-0 text-[#8C1A2B]">
+                {/* Trust badges — 3 clean bullets from site-config */}
+                <div className="space-y-3 pt-3 border-t border-[#E2E8F0]">
+                  <div className="flex items-center gap-3 text-xs text-[#0F172A]">
+                    <div className="w-8 h-8 rounded-full bg-[#EEF3FB] flex items-center justify-center shrink-0 text-[#0B2A5B]">
                       <Truck className="w-4 h-4" strokeWidth={2} />
                     </div>
                     <div>
-                      <p className="font-bold text-slate-900">Livraison rapide partout au Maroc</p>
-                      <p className="text-[11px] text-slate-500">Délai 24h–48h, paiement en espèces à la livraison</p>
+                      <p className="font-bold text-[#0F172A]">Livraison rapide partout au Maroc</p>
+                      <p className="text-[11px] text-[#475569]">Délai {shippingInfo.deliveryDelay}, expédition soignée</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs text-slate-700">
-                    <div className="w-8 h-8 rounded-full bg-[#8C1A2B]/10 flex items-center justify-center shrink-0 text-[#8C1A2B]">
-                      <ShieldCheck className="w-4 h-4" strokeWidth={2} />
-                    </div>
-                    <div>
-                      <p className="font-bold text-slate-900">Produits 100% authentiques et certifiés</p>
-                      <p className="text-[11px] text-slate-500">Marques officielles : Staedtler, BIC, Clairefontaine, Maped et plus</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 text-xs text-slate-700">
-                    <div className="w-8 h-8 rounded-full bg-[#8C1A2B]/10 flex items-center justify-center shrink-0 text-[#8C1A2B]">
+                  <div className="flex items-center gap-3 text-xs text-[#0F172A]">
+                    <div className="w-8 h-8 rounded-full bg-[#EEF3FB] flex items-center justify-center shrink-0 text-[#0B2A5B]">
                       <CreditCard className="w-4 h-4" strokeWidth={2} />
                     </div>
                     <div>
-                      <p className="font-bold text-slate-900">Paiement sécurisé à la livraison</p>
-                      <p className="text-[11px] text-slate-500">Payez en espèces à réception du colis — zéro risque</p>
+                      <p className="font-bold text-[#0F172A]">Paiement à la livraison</p>
+                      <p className="text-[11px] text-[#475569]">Réglez en espèces à réception de votre colis</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-xs text-[#0F172A]">
+                    <div className="w-8 h-8 rounded-full bg-[#EEF3FB] flex items-center justify-center shrink-0 text-[#0B2A5B]">
+                      <MessageCircle className="w-4 h-4" strokeWidth={2} />
+                    </div>
+                    <div>
+                      <p className="font-bold text-[#0F172A]">Support WhatsApp</p>
+                      <a
+                        href={`https://wa.me/${whatsappNumber}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] text-[#0B2A5B] hover:text-[#DC2626] underline font-medium"
+                      >
+                        Assistance directe au {phone}
+                      </a>
                     </div>
                   </div>
                 </div>
+
+                {/* Inline "Complétez votre pack" widget */}
+                <StickyCrossSellWidget
+                  relatedProduct={relatedProducts[0] || null}
+                  currentProductId={product.id}
+                />
 
               </div>
             </div>
           </div>
 
           {/* Tabs */}
-          <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-10 shadow-xs mb-14">
-            <div className="flex items-center gap-2 sm:gap-4 border-b border-slate-200 overflow-x-auto scrollbar-none pb-px mb-8">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 sm:p-8 shadow-xs mb-10">
+            <div className="flex items-center gap-2 sm:gap-4 border-b border-[#E2E8F0] overflow-x-auto scrollbar-none pb-px mb-6">
               {tabs.map((tab) => {
                 const isActive = activeTab === tab.key
                 return (
@@ -769,15 +807,15 @@ export function ProductDetailView({
                     type="button"
                     onClick={() => setActiveTab(tab.key)}
                     className={cn(
-                      "pb-3.5 px-3 sm:px-5 font-bold text-xs sm:text-sm whitespace-nowrap transition-all relative cursor-pointer",
-                      isActive ? "text-slate-900" : "text-slate-400 hover:text-slate-700"
+                      "pb-3.5 px-3 sm:px-5 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all relative cursor-pointer",
+                      isActive ? "text-[#0B2A5B]" : "text-[#475569] hover:text-[#0B2A5B]"
                     )}
                   >
                     <span>{tab.label}</span>
                     {isActive && (
                       <motion.div
                         layoutId="activeTabIndicator"
-                        className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#8C1A2B]"
+                        className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#0B2A5B]"
                       />
                     )}
                   </button>
@@ -792,48 +830,48 @@ export function ProductDetailView({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18 }}
-                className="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-4"
+                className="text-xs sm:text-sm text-[#475569] leading-relaxed space-y-4"
               >
-                {activeTab === "description" && (
+                {activeTab === "description" && product.description && (
                   <div>
-                    <h4 className="font-bold text-slate-900 text-sm sm:text-base mb-2">À propos de ce produit</h4>
-                    <p>{product.description || "Aucune description détaillée disponible pour cet article."}</p>
+                    <h4 className="font-bold text-[#0F172A] text-sm sm:text-base mb-2">À propos de ce produit</h4>
+                    <p>{product.description}</p>
                   </div>
                 )}
                 {activeTab === "specifications" && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between">
-                      <span className="font-semibold text-slate-500">Marque :</span>
-                      <span className="font-bold text-slate-800">{brandName || "ProExcel"}</span>
+                    <div className="p-3 bg-[#F6F8FC] rounded-xl border border-[#E2E8F0] flex justify-between">
+                      <span className="font-semibold text-[#475569]">Marque :</span>
+                      <span className="font-bold text-[#0F172A]">{brandName || "ProExcel"}</span>
                     </div>
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between">
-                      <span className="font-semibold text-slate-500">Rayon :</span>
-                      <span className="font-bold text-slate-800">{categoryName}</span>
+                    <div className="p-3 bg-[#F6F8FC] rounded-xl border border-[#E2E8F0] flex justify-between">
+                      <span className="font-semibold text-[#475569]">Rayon :</span>
+                      <span className="font-bold text-[#0F172A]">{categoryName}</span>
                     </div>
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between">
-                      <span className="font-semibold text-slate-500">SKU :</span>
-                      <span className="font-mono text-slate-800">{product.sku || product.slug}</span>
+                    <div className="p-3 bg-[#F6F8FC] rounded-xl border border-[#E2E8F0] flex justify-between">
+                      <span className="font-semibold text-[#475569]">SKU :</span>
+                      <span className="font-mono text-[#0F172A]">{product.sku || product.slug}</span>
                     </div>
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between">
-                      <span className="font-semibold text-slate-500">Disponibilité :</span>
-                      <span className={cn("font-bold", inStock ? "text-emerald-700" : "text-rose-700")}>
+                    <div className="p-3 bg-[#F6F8FC] rounded-xl border border-[#E2E8F0] flex justify-between">
+                      <span className="font-semibold text-[#475569]">Disponibilité :</span>
+                      <span className={cn("font-bold", inStock ? "text-emerald-700" : "text-[#DC2626]")}>
                         {inStock ? "En stock" : "Rupture de stock"}
                       </span>
                     </div>
                   </div>
                 )}
                 {activeTab === "details" && (
-                  <ul className="list-disc pl-5 space-y-2">
+                  <ul className="list-disc pl-5 space-y-2 text-[#475569]">
                     <li>Fabrication certifiée selon les standards de qualité supérieurs.</li>
                     <li>Parfaitement adapté aux besoins scolaires et professionnels.</li>
                     <li>Emballage renforcé et sécurisé pour l&apos;expédition.</li>
                   </ul>
                 )}
                 {activeTab === "shipping" && (
-                  <div className="space-y-3">
-                    <p><strong>Délai de livraison :</strong> 24h à 48h ouvrables sur tout le Maroc.</p>
-                    <p><strong>Frais de port :</strong> Gratuits dès 299 DH d&apos;achats.</p>
-                    <p><strong>Paiement :</strong> En espèces au livreur après inspection du colis.</p>
+                  <div className="space-y-3 text-[#475569]">
+                    <p><strong className="text-[#0F172A]">Délai de livraison :</strong> {shippingInfo.deliveryDelay} ouvrables sur tout le Maroc.</p>
+                    <p><strong className="text-[#0F172A]">Frais de port :</strong> Gratuits dès {shippingInfo.freeShippingThreshold} DH d&apos;achats (sinon {shippingInfo.shippingFee} DH).</p>
+                    <p><strong className="text-[#0F172A]">Paiement :</strong> En espèces au livreur après inspection du colis.</p>
                   </div>
                 )}
               </motion.div>
@@ -843,8 +881,8 @@ export function ProductDetailView({
           {/* Related Products */}
           {relatedProducts.length > 0 && (
             <div className="mb-14">
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-6">Produits Similaires</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              <h2 className="text-xl sm:text-2xl font-semibold text-[#0B2A5B] mb-6">Produits Similaires</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                 {relatedProducts.map((prod) => (
                   <ProductCard key={prod.id} product={prod} />
                 ))}
@@ -865,10 +903,6 @@ export function ProductDetailView({
         />
       )}
 
-      <StickyCrossSellWidget
-        relatedProduct={relatedProducts[0] || null}
-        currentProductId={product.id}
-      />
       {recentPurchases.length > 0 && <RecentPurchaseToast purchases={recentPurchases} />}
     </div>
   )

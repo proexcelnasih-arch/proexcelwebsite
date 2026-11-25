@@ -1,6 +1,15 @@
 import Link from "next/link"
-import { Phone, MessageCircle } from "lucide-react"
+import { Phone, MessageCircle, Mail, MapPin, Clock } from "lucide-react"
 import { STORE_INFO, SOCIAL_LINKS } from "@/lib/navigation"
+import {
+  phone as configPhone,
+  whatsappNumber,
+  brandName,
+  socialUrls,
+  email as configEmail,
+  address as configAddress,
+  hoursText as configHours,
+} from "@/lib/site-config"
 import { PeLogo } from "./Navbar"
 
 const footerLinks = {
@@ -11,14 +20,13 @@ const footerLinks = {
       { label: "Meilleures ventes", href: "/boutique?sort=bestselling" },
       { label: "Nouveautés", href: "/nouveautes" },
       { label: "Meilleures offres", href: "/meilleures-offres" },
-      { label: "Kits scolaires", href: "/category/kits-scolaires" },
     ],
   },
   categories: {
     title: "Catégories",
     links: [
-      { label: "Livres Scolaires", href: "/category/livres-scolaires" },
-      { label: "Livres", href: "/category/livres" },
+      { label: "Manuels scolaires", href: "/category/livres-scolaires" },
+      { label: "Lecture & Romans", href: "/category/livres" },
       { label: "Papeterie", href: "/category/papeterie" },
       { label: "Fournitures Scolaires", href: "/category/fournitures-scolaires" },
       { label: "Bureau", href: "/category/bureau" },
@@ -111,84 +119,100 @@ function TikTokIcon({ className = "w-4.5 h-4.5" }: { className?: string }) {
 export function Footer({
   logoUrl,
   storeSettings,
+  publishedPages = [],
 }: {
   logoUrl?: string | null
   storeSettings?: any
+  publishedPages?: { slug: string; title: string; is_published: boolean }[]
 } = {}) {
-  const phone = storeSettings?.contact_phone || STORE_INFO.phone
-  const rawWhatsapp =
-    storeSettings?.social_links?.whatsapp ||
-    storeSettings?.contact_phone ||
-    STORE_INFO.whatsapp
-  const whatsappClean = rawWhatsapp.replace(/[^0-9]/g, "")
-  const storeName = storeSettings?.store_name || STORE_INFO.name
-  const instagramUrl = storeSettings?.social_links?.instagram || SOCIAL_LINKS.instagram
-  const facebookUrl = storeSettings?.social_links?.facebook || SOCIAL_LINKS.facebook
-  const tiktokUrl = storeSettings?.social_links?.tiktok || null
+  const footerConfig = storeSettings?.footer_config || {}
+  const phone = storeSettings?.contact_phone?.trim() || configPhone
+  const whatsappClean = (storeSettings?.whatsapp_number?.trim() || (storeSettings?.social_links as any)?.whatsapp?.trim() || whatsappNumber).replace(/[^0-9]/g, "")
+  const storeName = storeSettings?.store_name?.trim() || brandName
+  const email = storeSettings?.contact_email?.trim() || configEmail
+  const address = storeSettings?.address?.trim() || configAddress
+  const openingHours = storeSettings?.opening_hours?.trim() || configHours
+  const copyrightNotice = footerConfig.copyright_text
+    ? (footerConfig.copyright_text.includes("©") ? footerConfig.copyright_text : `© ${new Date().getFullYear()} ${storeName}. ${footerConfig.copyright_text}`)
+    : `© ${new Date().getFullYear()} ${storeName}.`
+
+  const instagramUrl = storeSettings?.social_links?.instagram || socialUrls.instagram
+  const facebookUrl = storeSettings?.social_links?.facebook || socialUrls.facebook
+  const tiktokUrl = storeSettings?.social_links?.tiktok || socialUrls.tiktok
+  const showSocials = footerConfig.show_socials !== false
+  const showContactCard = footerConfig.show_contact_card !== false
+
+  // Amendment C: Check which legal pages are published to hide unpublished draft links
+  const isPagePublished = (slug: string) => {
+    return publishedPages.some((p) => p.slug === slug && p.is_published)
+  }
+
+  const legalLinks = [
+    { label: "Mentions légales", href: "/mentions-legales", slug: "mentions-legales" },
+    { label: "Confidentialité", href: "/confidentialite", slug: "confidentialite" },
+    { label: "CGV", href: "/cgv", slug: "cgv" },
+    { label: "À propos", href: "/a-propos", slug: "a-propos" },
+  ].filter((link) => isPagePublished(link.slug))
 
   return (
     <footer
-      className="bg-white text-[var(--color-text-primary)] border-t border-[var(--color-border)]"
+      className="bg-[#071A3D] text-white border-t border-[#0B2A5B]"
       role="contentinfo"
       aria-label="Pied de page"
     >
       {/* Main footer section */}
       <div className="container-site py-12 lg:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          
-          {/* Column 1: Logo & Outline Social Media Icons (3 cols) */}
-          <div className="lg:col-span-3 flex flex-col gap-6">
-            <Link href="/" aria-label="Accueil Pro Excel">
-              <PeLogo className="h-10" logoUrl={logoUrl} />
-            </Link>
 
-            {/* Outline Social Icons (Filled with brand color only on hover) */}
+          {/* Column 1: Logo & Social Media Icons (3 cols) */}
+          <div className="lg:col-span-3 flex flex-col gap-6">
+            <Link href="/" aria-label="Accueil ProExcel">
+              <PeLogo className="h-10" logoUrl={logoUrl} forceWhite />
+            </Link>
+            <p className="text-sm text-slate-300 leading-relaxed max-w-[240px]">
+              Librairie &amp; papeterie de référence au Maroc. Fournitures scolaires, livres et matériel de bureau livrés partout au Maroc.
+            </p>
+
+            {/* Social Icons on navy-950 bg */}
             <div className="flex items-center gap-3">
-              {/* Instagram Outline */}
               {instagramUrl && (
                 <a
                   href={instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 text-slate-700 bg-white hover:border-[#E1306C] hover:bg-[#E1306C] hover:text-white hover:shadow-[0_0_16px_rgba(225,48,108,0.45)] hover:scale-110 active:scale-95 transition-all duration-200"
-                  aria-label="Instagram Pro Excel"
+                  className="flex items-center justify-center w-10 h-10 rounded-full border border-white/20 text-slate-300 hover:border-white hover:text-white hover:bg-white/10 transition-all duration-200"
+                  aria-label="Instagram ProExcel"
                 >
                   <InstagramIcon />
                 </a>
               )}
-
-              {/* Facebook Outline */}
               {facebookUrl && (
                 <a
                   href={facebookUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 text-slate-700 bg-white hover:border-[#1877F2] hover:bg-[#1877F2] hover:text-white hover:shadow-[0_0_16px_rgba(242,119,242,0.45)] hover:scale-110 active:scale-95 transition-all duration-200"
-                  aria-label="Facebook Pro Excel"
+                  className="flex items-center justify-center w-10 h-10 rounded-full border border-white/20 text-slate-300 hover:border-white hover:text-white hover:bg-white/10 transition-all duration-200"
+                  aria-label="Facebook ProExcel"
                 >
                   <FacebookIcon />
                 </a>
               )}
-
-              {/* WhatsApp Outline */}
               <a
-                href={`https://wa.me/${whatsappClean}?text=Bonjour%20Pro%20Excel`}
+                href={`https://wa.me/${whatsappClean}?text=Bonjour%20ProExcel`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 text-slate-700 bg-white hover:border-[#25D366] hover:bg-[#25D366] hover:text-white hover:shadow-[0_0_16px_rgba(37,211,102,0.45)] hover:scale-110 active:scale-95 transition-all duration-200"
-                aria-label="WhatsApp Pro Excel"
+                className="flex items-center justify-center w-10 h-10 rounded-full border border-white/20 text-slate-300 hover:border-[#25D366] hover:text-[#25D366] hover:bg-white/10 transition-all duration-200"
+                aria-label="WhatsApp ProExcel"
               >
                 <WhatsAppOutlineIcon />
               </a>
-
-              {/* TikTok Outline */}
               {tiktokUrl && (
                 <a
                   href={tiktokUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 text-slate-700 bg-white hover:border-black hover:bg-black hover:text-white hover:shadow-[0_0_16px_rgba(0,0,0,0.35)] hover:scale-110 active:scale-95 transition-all duration-200"
-                  aria-label="TikTok Pro Excel"
+                  className="flex items-center justify-center w-10 h-10 rounded-full border border-white/20 text-slate-300 hover:border-white hover:text-white hover:bg-white/10 transition-all duration-200"
+                  aria-label="TikTok ProExcel"
                 >
                   <TikTokIcon />
                 </a>
@@ -198,7 +222,7 @@ export function Footer({
 
           {/* Column 2: Boutique (2 cols) */}
           <div className="lg:col-span-2 flex flex-col gap-4">
-            <h3 className="text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-white uppercase tracking-wider">
               {footerLinks.shop.title}
             </h3>
             <ul className="flex flex-col gap-2.5">
@@ -206,7 +230,7 @@ export function Footer({
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors duration-150"
+                    className="text-sm font-medium text-slate-300 hover:text-white transition-colors duration-150"
                   >
                     {link.label}
                   </Link>
@@ -217,7 +241,7 @@ export function Footer({
 
           {/* Column 3: Catégories (2 cols) */}
           <div className="lg:col-span-2 flex flex-col gap-4">
-            <h3 className="text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-white uppercase tracking-wider">
               {footerLinks.categories.title}
             </h3>
             <ul className="flex flex-col gap-2.5">
@@ -225,7 +249,7 @@ export function Footer({
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors duration-150"
+                    className="text-sm font-medium text-slate-300 hover:text-white transition-colors duration-150"
                   >
                     {link.label}
                   </Link>
@@ -236,7 +260,7 @@ export function Footer({
 
           {/* Column 4: Aide & Support (2 cols) */}
           <div className="lg:col-span-2 flex flex-col gap-4">
-            <h3 className="text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-white uppercase tracking-wider">
               {footerLinks.help.title}
             </h3>
             <ul className="flex flex-col gap-2.5">
@@ -244,7 +268,7 @@ export function Footer({
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors duration-150"
+                    className="text-sm font-medium text-slate-300 hover:text-white transition-colors duration-150"
                   >
                     {link.label}
                   </Link>
@@ -253,73 +277,102 @@ export function Footer({
             </ul>
           </div>
 
-          {/* Column 5: "Besoin d'aide ?" Block (3 cols) */}
-          <div className="lg:col-span-3 flex flex-col gap-3.5 pt-2 sm:pt-0">
+          {/* Column 5: Contact Block (3 cols) */}
+          <div className="lg:col-span-3 flex flex-col gap-3 pt-2 sm:pt-0">
             <div>
-              <span className="text-xs font-extrabold uppercase tracking-widest text-[var(--color-primary)] block mb-1">
+              <span className="text-xs font-extrabold uppercase tracking-widest text-slate-300 block mb-1">
                 Besoin d&apos;aide ?
               </span>
-              <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                Une question concernant votre commande ou vos manuels ?
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Notre équipe vous accompagne du lundi au samedi.
               </p>
             </div>
-            
-            {/* Phone link */}
+
+            {/* Phone */}
             <a
               href={`tel:${phone}`}
-              className="flex items-center gap-3 p-2.5 rounded-xl bg-[var(--color-surface-2)]/60 hover:bg-[color-mix(in_srgb,var(--color-primary)_8%,transparent)] transition-all duration-150 group border border-transparent hover:border-[var(--color-primary)]/20"
+              className="flex items-center gap-3 p-2.5 rounded-xl bg-white/10 hover:bg-white/15 transition-all duration-150 group border border-white/10 hover:border-white/20"
             >
-              <div className="w-8 h-8 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-                <Phone className="w-3.5 h-3.5" strokeWidth={2} />
+              <div className="w-8 h-8 rounded-full bg-white/15 text-white flex items-center justify-center shrink-0 group-hover:bg-white/25 transition-colors">
+                <Phone className="w-4 h-4" strokeWidth={2} />
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-[9px] text-[var(--color-text-muted)] font-bold uppercase tracking-wider">Assistance téléphonique</span>
-                <span className="text-xs sm:text-sm font-bold text-[var(--color-text-primary)] tracking-tight group-hover:text-[var(--color-primary)] transition-colors truncate">
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Téléphone</span>
+                <span className="text-xs font-bold text-white tracking-tight truncate">
                   {phone}
                 </span>
               </div>
             </a>
 
-            {/* Redesigned WhatsApp Row: Compact Card with Soft Green Glow & Scale */}
+            {/* WhatsApp */}
             <a
-              href={`https://wa.me/${whatsappClean}?text=Bonjour%20Pro%20Excel`}
+              href={`https://wa.me/${whatsappClean}?text=Bonjour%20${encodeURIComponent(storeName)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 p-2.5 rounded-xl border border-emerald-500/30 bg-white hover:bg-emerald-50/40 hover:border-[#25D366] hover:shadow-[0_0_20px_rgba(37,211,102,0.35)] hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 ease-out group shadow-2xs"
+              className="flex items-center gap-3 p-2.5 rounded-xl border border-[#25D366]/40 bg-[#25D366]/10 hover:bg-[#25D366]/20 hover:border-[#25D366] transition-all duration-200 group"
             >
-              <div className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-110 group-hover:shadow-[0_0_12px_rgba(37,211,102,0.6)] transition-all duration-200">
+              <div className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                 <MessageCircle className="w-4 h-4" strokeWidth={2} />
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-[9px] text-[var(--color-text-muted)] font-bold uppercase tracking-wider">Réponse rapide</span>
-                <span className="text-xs sm:text-sm font-bold text-[var(--color-text-primary)] group-hover:text-emerald-700 transition-colors">
-                  Discuter sur WhatsApp
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">WhatsApp direct</span>
+                <span className="text-xs font-bold text-white group-hover:text-[#25D366] transition-colors truncate">
+                  Discuter avec un conseiller
                 </span>
               </div>
             </a>
+
+            {/* Email */}
+            {email && (
+              <a
+                href={`mailto:${email}`}
+                className="flex items-center gap-2 text-xs text-slate-300 hover:text-white transition-colors pt-1"
+              >
+                <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="truncate">{email}</span>
+              </a>
+            )}
+
+            {/* Address */}
+            {address && (
+              <div className="flex items-start gap-2 text-xs text-slate-300">
+                <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                <span>{address}</span>
+              </div>
+            )}
+
+            {/* Opening Hours */}
+            {openingHours && (
+              <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>{openingHours}</span>
+              </div>
+            )}
           </div>
 
         </div>
       </div>
 
       {/* Copyright & Legal Bar */}
-      <div className="border-t border-[var(--color-border)] bg-white py-5">
+      <div className="border-t border-white/10 bg-[#040E22] py-5">
         <div className="container-site flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs font-medium text-[var(--color-text-muted)]">
-            © {new Date().getFullYear()} {storeName}. Tous droits réservés.
+          <p className="text-xs font-medium text-slate-400">
+            {copyrightNotice}
           </p>
 
-          <div className="flex items-center gap-5">
-            <Link href="/mentions-legales" className="text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors">
-              Mentions légales
-            </Link>
-            <Link href="/confidentialite" className="text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors">
-              Confidentialité
-            </Link>
-            <Link href="/cgv" className="text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors">
-              CGV
-            </Link>
-          </div>
+          {legalLinks.length > 0 && (
+            <div className="flex items-center gap-5">
+              {legalLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="text-xs font-medium text-slate-400 hover:text-white transition-colors"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </footer>

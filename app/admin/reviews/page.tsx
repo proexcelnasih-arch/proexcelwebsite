@@ -6,6 +6,7 @@ import Image from "next/image"
 import { Star, Check, X, Trash2, ExternalLink, MessageSquare } from "lucide-react"
 import { DataTable, type Column, type FilterTab } from "@/components/admin/DataTable"
 import { StatusBadge } from "@/components/admin/StatusBadge"
+import { StorefrontSubnav } from "@/components/admin/StorefrontSubnav"
 import { createClient } from "@/lib/supabase/client"
 import type { Database } from "@/types/database"
 
@@ -83,12 +84,12 @@ export default function AdminReviewsPage() {
         const prodImg = rev.products?.product_images?.[0]?.url || "https://images.unsplash.com/photo-1544816155-12df9643f363?w=120"
         return (
           <div className="flex items-center gap-3 min-w-0">
-            <div className="relative w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 overflow-hidden shrink-0">
+            <div className="relative w-10 h-10 rounded-xl bg-[#F8FAFC] border border-[#E9EDF3] overflow-hidden shrink-0">
               <Image src={prodImg} alt={prodName} fill unoptimized className="object-cover" />
             </div>
             <div className="min-w-0">
-              <p className="font-bold text-slate-900 truncate max-w-xs">{prodName}</p>
-              <p className="text-[11px] text-slate-400">
+              <p className="font-bold text-[#0F172A] truncate max-w-xs">{prodName}</p>
+              <p className="text-[11px] text-[#64748B]">
                 {new Date(rev.created_at).toLocaleDateString("fr-FR")}
               </p>
             </div>
@@ -101,7 +102,7 @@ export default function AdminReviewsPage() {
       header: "Auteur & Note",
       render: (rev) => (
         <div>
-          <p className="font-bold text-slate-800">{rev.profiles?.full_name || "Client"}</p>
+          <p className="font-bold text-[#0F172A]">{rev.profiles?.full_name || "Client"}</p>
           <div className="flex items-center gap-0.5 text-amber-500 mt-0.5">
             {[...Array(5)].map((_, i) => (
               <Star
@@ -117,7 +118,7 @@ export default function AdminReviewsPage() {
       key: "comment",
       header: "Commentaire",
       render: (rev) => (
-        <p className="text-xs text-slate-600 max-w-md line-clamp-2 italic">
+        <p className="text-xs text-[#64748B] max-w-md line-clamp-2 italic">
           &ldquo;{rev.comment}&rdquo;
         </p>
       ),
@@ -136,7 +137,7 @@ export default function AdminReviewsPage() {
             <button
               type="button"
               onClick={() => handleStatusChange(rev.id, "approved")}
-              className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+              className="p-1.5 rounded-lg bg-[#ECFDF3] text-[#16A34A] hover:bg-[#D1FADF] transition-colors"
               title="Approuver"
             >
               <Check className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -146,7 +147,7 @@ export default function AdminReviewsPage() {
             <button
               type="button"
               onClick={() => handleStatusChange(rev.id, "rejected")}
-              className="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors"
+              className="p-1.5 rounded-lg bg-[#FFF7E6] text-[#D97706] hover:bg-[#FEF0C7] transition-colors"
               title="Rejeter"
             >
               <X className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -155,7 +156,7 @@ export default function AdminReviewsPage() {
           <button
             type="button"
             onClick={() => handleDelete(rev.id)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+            className="p-1.5 rounded-lg text-[#64748B] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
             title="Supprimer"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -169,13 +170,15 @@ export default function AdminReviewsPage() {
     <div className="space-y-6">
       {/* ── Page Header ───────────────────────────────────────── */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+        <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">
           Avis &amp; Évaluations
         </h1>
-        <p className="text-xs text-slate-500 mt-1">
+        <p className="text-xs text-[#64748B] mt-1">
           Modérez les avis soumis par vos clients sur les fiches produits.
         </p>
       </div>
+
+      <StorefrontSubnav />
 
       {/* ── Reviews DataTable ─────────────────────────────────── */}
       <DataTable

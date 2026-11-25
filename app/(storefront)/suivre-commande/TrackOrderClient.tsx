@@ -17,6 +17,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion"
 import { Breadcrumb } from "@/components/ui/Breadcrumb"
 import { STORE_INFO } from "@/lib/navigation"
+import { whatsappNumber, brandName } from "@/lib/site-config"
 import { cn } from "@/lib/utils"
 
 export function TrackOrderClient() {
@@ -94,7 +95,7 @@ export function TrackOrderClient() {
     },
   ]
 
-  const whatsappClean = STORE_INFO.whatsapp.replace(/[^0-9]/g, "")
+  const whatsappClean = whatsappNumber
 
   return (
     <div className="bg-[var(--color-background)] min-h-screen py-6 lg:py-10">
@@ -103,25 +104,25 @@ export function TrackOrderClient() {
 
         {/* Hero Header */}
         <div className="text-center mt-6 mb-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-[var(--color-primary)] text-xs font-bold uppercase tracking-wider mb-3">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EEF3FB] text-[#0B2A5B] text-xs font-bold uppercase tracking-wider mb-3">
             <Truck className="w-4 h-4" />
             <span>Suivi d&apos;expédition en direct</span>
           </div>
-          <h1 className="font-display font-bold text-3xl sm:text-4xl text-[var(--color-text-primary)] tracking-tight">
+          <h1 className="font-display font-bold text-3xl sm:text-4xl text-slate-900 tracking-tight">
             Suivre l&apos;état de ma commande
           </h1>
-          <p className="text-sm sm:text-base text-[var(--color-text-secondary)] mt-2 max-w-xl mx-auto">
+          <p className="text-sm sm:text-base text-slate-600 mt-2 max-w-xl mx-auto">
             Renseignez votre numéro de commande reçu par SMS / Email pour connaître l&apos;état d&apos;acheminement de votre colis.
           </p>
         </div>
 
         {/* ── Search Form Card ── */}
-        <div className="bg-white rounded-3xl border border-[var(--color-border)] p-6 sm:p-8 shadow-xs mb-10 max-w-2xl mx-auto">
+        <div className="bg-white rounded-3xl border border-[#E2E8F0] p-6 sm:p-8 shadow-xs mb-10 max-w-2xl mx-auto">
           <form onSubmit={handleSearch} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="order-num" className="text-xs font-bold text-slate-700">
-                  Numéro de commande <span className="text-[var(--color-primary)]">*</span>
+                  Numéro de commande <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   id="order-num"
@@ -130,7 +131,7 @@ export function TrackOrderClient() {
                   value={orderQuery}
                   onChange={(e) => setOrderQuery(e.target.value)}
                   placeholder="Ex: CMD-1049 ou 1049"
-                  className="h-12 px-4 rounded-xl border border-slate-300 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10 font-mono uppercase"
+                  className="h-12 px-4 rounded-xl border border-slate-300 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10 font-mono uppercase"
                 />
               </div>
 
@@ -144,7 +145,7 @@ export function TrackOrderClient() {
                   value={phoneQuery}
                   onChange={(e) => setPhoneQuery(e.target.value)}
                   placeholder="06 XX XX XX XX"
-                  className="h-12 px-4 rounded-xl border border-slate-300 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
+                  className="h-12 px-4 rounded-xl border border-slate-300 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10"
                 />
               </div>
             </div>
@@ -152,7 +153,7 @@ export function TrackOrderClient() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-12 rounded-xl bg-[var(--color-primary)] text-white font-bold text-xs sm:text-sm uppercase tracking-wider hover:bg-[var(--color-primary-dark)] active:scale-[0.98] disabled:opacity-50 transition-all duration-200 shadow-md flex items-center justify-center gap-2"
+              className="w-full h-12 rounded-xl bg-[#0B2A5B] hover:bg-[#071A3D] text-white font-bold text-xs sm:text-sm tracking-wider active:scale-[0.98] disabled:opacity-50 transition-all duration-200 shadow-md flex items-center justify-center gap-2 cursor-pointer"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -172,7 +173,7 @@ export function TrackOrderClient() {
             <motion.div
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-3xl border border-[var(--color-border)] p-6 sm:p-10 shadow-xs mb-14"
+              className="bg-white rounded-3xl border border-[#E2E8F0] p-6 sm:p-10 shadow-xs mb-14"
             >
               {/* Top order summary header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-8 border-b border-slate-100">
@@ -190,7 +191,7 @@ export function TrackOrderClient() {
 
                 <div className="text-left sm:text-right">
                   <span className="text-xs text-slate-400 block font-medium">Montant à régler</span>
-                  <span className="font-bold text-xl text-[var(--color-primary)]">
+                  <span className="font-bold text-xl text-[#0B2A5B]">
                     {orderResult.totalAmount}
                   </span>
                   <span className="text-[11px] text-slate-500 block">Paiement à la livraison</span>
@@ -210,7 +211,7 @@ export function TrackOrderClient() {
                           step.completed
                             ? "bg-emerald-500"
                             : step.active
-                            ? "bg-[var(--color-primary)] ring-4 ring-[var(--color-primary)]/15"
+                            ? "bg-[#0B2A5B] ring-4 ring-[#0B2A5B]/15"
                             : "bg-slate-200 text-slate-400"
                         )}
                       >
@@ -245,7 +246,7 @@ export function TrackOrderClient() {
         </AnimatePresence>
 
         {/* ── Assistance Card ── */}
-        <div className="bg-gradient-to-br from-[#8C1A2B] to-[#5E0F1D] rounded-3xl p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="bg-gradient-to-r from-[#071A3D] via-[#0B2A5B] to-[#123B7A] rounded-3xl p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-6">
           <div>
             <h3 className="font-display font-bold text-xl sm:text-2xl tracking-tight">
               Un problème avec votre livraison ?
@@ -256,7 +257,7 @@ export function TrackOrderClient() {
           </div>
 
           <a
-            href={`https://wa.me/${whatsappClean}?text=Bonjour%20Pro%20Excel,%20je%20souhaite%20suivre%20ma%20commande`}
+            href={`https://wa.me/${whatsappClean}?text=Bonjour%20${brandName},%20je%20souhaite%20suivre%20ma%20commande`}
             target="_blank"
             rel="noopener noreferrer"
             className="shrink-0 flex items-center justify-center gap-2.5 h-12 px-6 rounded-xl bg-[#25D366] text-white font-bold text-xs uppercase tracking-wider hover:bg-[#1EBE5D] hover:shadow-[0_0_24px_rgba(37,211,102,0.6)] hover:scale-105 active:scale-95 transition-all duration-200 shadow-md"

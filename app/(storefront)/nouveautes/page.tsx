@@ -3,7 +3,7 @@ import { getNewArrivalProducts, getCatalogProducts, getAllCategories, getBrands 
 import { ShopCatalog } from "@/components/shop/ShopCatalog"
 
 export const metadata: Metadata = {
-  title: "Nouveautés | ProExcel",
+  title: "Nouveautés",
   description: "Découvrez toutes les nouveautés en livres scolaires, papeterie et fournitures au Maroc.",
 }
 

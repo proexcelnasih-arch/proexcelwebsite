@@ -6,13 +6,19 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-// ── Price formatting ──────────────────────────────────────────
+// ── Price formatting (Standard: "28,00 DH") ───────────────────
 export function formatPrice(amount: number): string {
-  return `${amount.toLocaleString("fr-MA")} DH`
+  return `${amount.toLocaleString("fr-MA", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} DH`
 }
 
 export function formatPriceNumber(amount: number): string {
-  return amount.toLocaleString("fr-MA")
+  return amount.toLocaleString("fr-MA", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
 }
 
 export function calculateDiscount(price: number, compareAtPrice: number): number {
@@ -94,6 +100,125 @@ export function truncate(text: string, maxLength: number): string {
 
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+// ── Product Title Normalization ───────────────────────────────
+const BRAND_CASING_MAP: Record<string, string> = {
+  bic: "BIC",
+  stabilo: "STABILO",
+  pilot: "PILOT",
+  maped: "Maped",
+  casio: "Casio",
+  clairefontaine: "Clairefontaine",
+  oxford: "Oxford",
+  "faber-castell": "Faber-Castell",
+  faber: "Faber",
+  castell: "Castell",
+  "post-it": "Post-it",
+  uhu: "UHU",
+  milan: "Milan",
+  staedtler: "Staedtler",
+  schneider: "Schneider",
+  canson: "Canson",
+  "uni-ball": "Uni-ball",
+  rhodia: "Rhodia",
+  proexcel: "ProExcel",
+  dh: "DH",
+  cmi: "CMI",
+  a4: "A4",
+  a5: "A5",
+  a3: "A3",
+  hb: "HB",
+  "2b": "2B",
+  "3b": "3B",
+  "4b": "4B",
+  "2h": "2H",
+  fx: "FX",
+  cm: "cm",
+  mm: "mm",
+  ml: "ml",
+  g: "g",
+  pcs: "pcs",
+  pc: "pc",
+}
+
+const FRENCH_LOWERCASE_WORDS = new Set([
+  "de",
+  "des",
+  "du",
+  "la",
+  "le",
+  "les",
+  "et",
+  "en",
+  "à",
+  "au",
+  "aux",
+  "pour",
+  "par",
+  "avec",
+  "sur",
+  "sous",
+  "dans",
+])
+
+export function formatProductTitle(title: string | null | undefined): string {
+  if (!title) return ""
+
+  let cleaned = title.trim()
+
+  // 1. Strip leading "un" or "une" (e.g. "Un Cahier", "une trousse", "UN PACK")
+  cleaned = cleaned.replace(/^(?:un|une)\s+/i, "")
+
+  // 2. Trim trailing dots, ellipsis, hyphens, and abbreviations artifacts
+  cleaned = cleaned.replace(/[\s\.\…\-_–—]+$/, "").trim()
+
+  if (!cleaned) return ""
+
+  // Check if title is all uppercase or all lowercase
+  const lettersOnly = cleaned.replace(/[^a-zA-ZÀ-ÿ]/g, "")
+  const isAllCaps = lettersOnly.length > 0 && lettersOnly === lettersOnly.toUpperCase()
+  const isAllLower = lettersOnly.length > 0 && lettersOnly === lettersOnly.toLowerCase()
+
+  // Split into tokens preserving spaces and punctuation
+  const words = cleaned.split(/(\s+|[-–—/])/g)
+
+  const formattedWords = words.map((token, index) => {
+    // If it's a separator, preserve it
+    if (/^(\s+|[-–—/])$/.test(token)) {
+      return token
+    }
+
+    const lower = token.toLowerCase()
+
+    // Brand / technical acronym casing dictionary
+    if (BRAND_CASING_MAP[lower]) {
+      return BRAND_CASING_MAP[lower]
+    }
+
+    if (isAllCaps || isAllLower) {
+      const isFirstWord = index === 0 || !words.slice(0, index).some((w) => /[a-zA-ZÀ-ÿ0-9]/.test(w))
+      if (!isFirstWord && FRENCH_LOWERCASE_WORDS.has(lower)) {
+        return lower
+      }
+      return token.charAt(0).toUpperCase() + token.slice(1).toLowerCase()
+    }
+
+    // For mixed case, also enforce brand casing
+    if (BRAND_CASING_MAP[lower]) {
+      return BRAND_CASING_MAP[lower]
+    }
+
+    return token
+  })
+
+  let result = formattedWords.join("")
+  if (result.length > 0) {
+    result = result.charAt(0).toUpperCase() + result.slice(1)
+  }
+
+  // Trim any trailing dots, abbreviations, or dangling punctuation
+  return result.replace(/[\s\.\…\-_–—]+$/, "").trim()
 }
 
 // ── Rating helpers ────────────────────────────────────────────

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Plus_Jakarta_Sans } from "next/font/google"
 import "./globals.css"
 import { Toaster } from "@/components/ui/Toast"
+import { brandName, phone, whatsappNumber, email, address, socialUrls } from "@/lib/site-config"
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -12,13 +13,14 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "Papeterie Pro Excel — Fournitures Scolaires, de Bureau & Librairie",
-    template: "%s | Papeterie Pro Excel",
+    default: `${brandName} — Fournitures Scolaires, de Bureau & Librairie`,
+    template: `%s | ${brandName}`,
   },
   description:
-    "Papeterie Pro Excel à Casablanca. Fournitures scolaires, de bureau et librairie en ligne. Livraison partout au Maroc.",
+    `${brandName} à Casablanca. Fournitures scolaires, de bureau et librairie en ligne. Livraison partout au Maroc.`,
   keywords: [
-    "papeterie pro excel",
+    "proexcel",
+    "papeterie proexcel",
     "papeterie casablanca",
     "fournitures scolaires maroc",
     "livres scolaires casablanca",
@@ -30,14 +32,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "fr_MA",
-    siteName: "Papeterie Pro Excel",
-    title: "Papeterie Pro Excel — Fournitures Scolaires, de Bureau & Librairie",
+    siteName: brandName,
+    title: `${brandName} — Fournitures Scolaires, de Bureau & Librairie`,
     description:
-      "Fournitures scolaires, de bureau et librairie en ligne. Tél : 07 15 22 03 00.",
+      `Fournitures scolaires, de bureau et librairie en ligne. Tél : ${phone}.`,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Papeterie Pro Excel — Fournitures Scolaires, de Bureau & Librairie",
+    title: `${brandName} — Fournitures Scolaires, de Bureau & Librairie`,
   },
   robots: {
     index: true,
@@ -75,19 +77,21 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "Organization",
-              name: "ProExcel",
-              url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+              name: brandName,
+              url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://proexcel.ma",
+              email: email,
+              telephone: `+${whatsappNumber}`,
               description: "Papeterie, librairie et fournitures scolaires au Maroc.",
               contactPoint: {
                 "@type": "ContactPoint",
-                telephone: "+212 522-123456",
+                telephone: `+${whatsappNumber}`,
                 contactType: "customer service",
                 availableLanguage: ["French", "Arabic"],
               },
               address: {
                 "@type": "PostalAddress",
                 addressCountry: "MA",
-                addressLocality: "Casablanca",
+                addressLocality: address,
               },
             }),
           }}

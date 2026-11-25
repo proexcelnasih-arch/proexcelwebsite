@@ -2,17 +2,50 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
-import Image from "next/image"
-import { ArrowLeft, Save, Check, MoveUp, MoveDown, Eye } from "lucide-react"
+import {
+  ArrowLeft,
+  Save,
+  Check,
+  ChevronUp,
+  ChevronDown,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  BookOpen,
+  PenLine,
+  Ruler,
+  Palette,
+  Book,
+  Briefcase,
+  Package,
+  Sparkles,
+  Layers,
+  Image as ImageIcon,
+} from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import type { Database } from "@/types/database"
+import { ImageUploader } from "@/components/admin/ImageUploader"
+import { saveFeaturedCategoriesAction } from "@/lib/actions/storefront-actions"
+import { StorefrontSubnav } from "@/components/admin/StorefrontSubnav"
+import type { Category } from "@/types"
 
-type CategoryRow = Database["public"]["Tables"]["categories"]["Row"]
+const AVAILABLE_ICONS = [
+  { id: "BookOpen", label: "Livre Ouvert", icon: BookOpen },
+  { id: "PenLine", label: "Stylo", icon: PenLine },
+  { id: "Ruler", label: "Règle / Géométrie", icon: Ruler },
+  { id: "Palette", label: "Palette / Arts", icon: Palette },
+  { id: "Book", label: "Roman / Livre", icon: Book },
+  { id: "Briefcase", label: "Mallette / Bureau", icon: Briefcase },
+  { id: "Package", label: "Colis / Fournitures", icon: Package },
+  { id: "Sparkles", label: "Étoiles / Promos", icon: Sparkles },
+]
 
 export default function FeaturedCategoriesAdminPage() {
-  const [categories, setCategories] = useState<CategoryRow[]>([])
-  const [savedSuccess, setSavedSuccess] = useState(false)
+  const [categories, setCategories] = useState<Category[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [savedSuccess, setSavedSuccess] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [isDirty, setIsDirty] = useState(false)
 
   async function loadCategories() {
     setIsLoading(true)
@@ -24,7 +57,7 @@ export default function FeaturedCategoriesAdminPage() {
         .is("parent_id", null)
         .order("display_order", { ascending: true })
 
-      if (data) setCategories(data)
+      if (data) setCategories(data as Category[])
     } catch (err) {
       console.warn("[featured-categories] Error loading:", err)
     } finally {
@@ -48,148 +81,255 @@ export default function FeaturedCategoriesAdminPage() {
     const [moved] = updated.splice(index, 1)
     updated.splice(targetIndex, 0, moved)
     setCategories(updated)
+    setIsDirty(true)
+  }
+
+  function updateCategory<K extends keyof Category>(id: string, field: K, value: Category[K]) {
+    setCategories((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, [field]: value } : c))
+    )
+    setIsDirty(true)
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
+    setSaving(true)
+    setErrorMessage(null)
     try {
-      const supabase = createClient()
-      for (let i = 0; i < categories.length; i++) {
-        const cat = categories[i]
-        await supabase
-          .from("categories")
-          .update({
-            display_order: i + 1,
-            is_featured: cat.is_featured,
-          })
-          .eq("id", cat.id)
-      }
-      setSavedSuccess(true)
-      setTimeout(() => setSavedSuccess(false), 2000)
+      const payload = categories.map((cat, idx) => ({
+        id: cat.id,
+        display_order: idx + 1,
+        show_on_home: cat.show_on_home !== false,
+        show_in_menu: cat.show_in_menu !== false,
+        subtitle: cat.subtitle,
+        icon: cat.icon,
+        image_url: cat.image_url,
+        is_featured: cat.is_featured,
+      }))
 
-      // Revalidate storefront so homepage categories grid updates
-      fetch("/api/admin/revalidate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: "/", type: "page" }),
-      }).catch(() => {/* non-critical */})
-    } catch (err) {
-      console.warn("[featured-categories] Error saving:", err)
+      const res = await saveFeaturedCategoriesAction(payload)
+      if (res.success) {
+        setSavedSuccess(true)
+        setIsDirty(false)
+        setTimeout(() => setSavedSuccess(false), 3000)
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || "Erreur lors de l'enregistrement.")
+    } finally {
+      setSaving(false)
     }
   }
 
-  function toggleFeatured(id: string) {
-    setCategories((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, is_featured: !c.is_featured } : c))
-    )
-  }
-
   return (
-    <form onSubmit={handleSave} className="space-y-6">
+    <form onSubmit={handleSave} className="space-y-8 pb-20">
       {/* ── Top Bar ───────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E9EDF3]">
         <div className="flex items-center gap-3">
           <Link
             href="/admin/storefront"
-            className="w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
+            className="w-10 h-10 rounded-xl border border-[#E9EDF3] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors shadow-2xs"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">
-              Catégories en Vedette (Grille Accueil)
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+              Rayons &amp; Catégories en Vitrine
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Réorganisez l&apos;ordre et la visibilité des cartes catégories de la page d&apos;accueil.
+              Gérez les photos, sous-titres, icônes, ordre et visibilité dans la grille accueil et le menu latéral.
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {savedSuccess && (
-            <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-              <Check className="w-4 h-4" /> Ordre enregistré !
-            </span>
-          )}
-
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
-          >
-            <Save className="w-4 h-4" />
-            <span>Enregistrer l&apos;ordre</span>
-          </button>
+          <div className="text-xs font-semibold text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-[#E9EDF3]">
+            {categories.filter((c) => c.show_on_home !== false).length} affichées sur l&apos;accueil
+          </div>
         </div>
       </div>
 
-      {/* ── Draggable/Sortable List ────────────────────────────── */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] divide-y divide-[#E2E8F0] shadow-xs overflow-hidden">
-        {categories.map((cat, idx) => (
-          <div
-            key={cat.id}
-            className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50/50 transition-colors"
-          >
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="flex flex-col gap-1">
-                <button
-                  type="button"
-                  onClick={() => moveCategory(idx, "up")}
-                  disabled={idx === 0}
-                  className="p-1 rounded text-slate-400 hover:text-slate-900 disabled:opacity-20 cursor-pointer"
-                  title="Monter"
-                >
-                  <MoveUp className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => moveCategory(idx, "down")}
-                  disabled={idx === categories.length - 1}
-                  className="p-1 rounded text-slate-400 hover:text-slate-900 disabled:opacity-20 cursor-pointer"
-                  title="Descendre"
-                >
-                  <MoveDown className="w-3.5 h-3.5" />
-                </button>
+      <StorefrontSubnav />
+
+      {/* ── Category Cards List ───────────────────────────────── */}
+      <div className="space-y-5">
+        {categories.map((cat, idx) => {
+          const hasImage = Boolean(cat.image_url)
+
+          return (
+            <div
+              key={cat.id}
+              className={`bg-white rounded-2xl border p-5 sm:p-6 shadow-xs transition-all space-y-5 ${
+                cat.show_on_home !== false ? "border-[#E9EDF3]" : "border-[#E9EDF3] bg-slate-50/60 opacity-80"
+              }`}
+            >
+              {/* Header: Title, Order buttons, Toggles */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-3">
+                  <span className="w-7 h-7 rounded-lg bg-[#EEF3FB] text-[#0B2A5B] font-bold text-xs flex items-center justify-center">
+                    #{idx + 1}
+                  </span>
+                  <div>
+                    <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                      <span>{cat.name}</span>
+                      {!hasImage && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                          <AlertCircle className="w-3 h-3" />
+                          Image manquante
+                        </span>
+                      )}
+                    </h3>
+                    <p className="text-[11px] font-mono text-slate-400">
+                      /category/{cat.slug}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {/* Move Up / Down */}
+                  <button
+                    type="button"
+                    onClick={() => moveCategory(idx, "up")}
+                    disabled={idx === 0}
+                    className="w-8 h-8 rounded-lg border border-[#E9EDF3] hover:bg-slate-50 text-slate-500 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronUp className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveCategory(idx, "down")}
+                    disabled={idx === categories.length - 1}
+                    className="w-8 h-8 rounded-lg border border-[#E9EDF3] hover:bg-slate-50 text-slate-500 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronDown className="w-4 h-4" />
+                  </button>
+
+                  {/* Toggle show_on_home */}
+                  <button
+                    type="button"
+                    onClick={() => updateCategory(cat.id, "show_on_home", cat.show_on_home === false ? true : false)}
+                    className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                      cat.show_on_home !== false
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-slate-100 text-slate-500 border-[#E9EDF3]"
+                    }`}
+                  >
+                    {cat.show_on_home !== false ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                    <span>Grille Accueil</span>
+                  </button>
+
+                  {/* Toggle show_in_menu */}
+                  <button
+                    type="button"
+                    onClick={() => updateCategory(cat.id, "show_in_menu", cat.show_in_menu === false ? true : false)}
+                    className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                      cat.show_in_menu !== false
+                        ? "bg-[#EEF3FB] text-[#0B2A5B] border-[#0B2A5B]/30"
+                        : "bg-slate-100 text-slate-500 border-[#E9EDF3]"
+                    }`}
+                  >
+                    <span>Menu Rayons</span>
+                  </button>
+                </div>
               </div>
 
-              <span className="font-bold text-xs text-slate-400 w-5 text-center">
-                #{idx + 1}
-              </span>
+              {/* Grid: Subtitle, Icon, Image */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* Left 7 cols: Subtitle & Icon picker */}
+                <div className="lg:col-span-7 space-y-4">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Sous-titre de la vignette (Description courte)
+                    </label>
+                    <input
+                      type="text"
+                      value={cat.subtitle || ""}
+                      onChange={(e) => updateCategory(cat.id, "subtitle", e.target.value)}
+                      placeholder="Ex : Primaire, Collège, Lycée ou Cahiers, stylos..."
+                      className="w-full h-10 px-3 rounded-xl border border-[#E9EDF3] bg-white text-xs text-slate-900 focus:outline-hidden focus:border-[#0B2A5B]"
+                    />
+                  </div>
 
-              <div className="relative w-12 h-12 rounded-xl bg-slate-100 border border-[#E2E8F0] overflow-hidden shrink-0">
-                {cat.image_url && (
-                  <Image src={cat.image_url} alt={cat.name} fill className="object-cover" />
-                )}
-              </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">
+                      Icône du rayon
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {AVAILABLE_ICONS.map((ic) => {
+                        const Icon = ic.icon
+                        const isSelected = (cat.icon || "BookOpen") === ic.id
 
-              <div className="min-w-0">
-                <p className="font-bold text-xs text-slate-900 truncate">{cat.name}</p>
-                <p className="text-[11px] text-slate-400 truncate">{cat.description}</p>
+                        return (
+                          <button
+                            key={ic.id}
+                            type="button"
+                            onClick={() => updateCategory(cat.id, "icon", ic.id)}
+                            className={`flex items-center gap-2 p-2 rounded-lg border text-left transition-colors cursor-pointer ${
+                              isSelected
+                                ? "bg-[#0B2A5B] text-white border-[#0B2A5B]"
+                                : "bg-[#F6F8FC] text-slate-700 border-[#E9EDF3] hover:bg-slate-100"
+                            }`}
+                          >
+                            <Icon className="w-4 h-4 shrink-0" />
+                            <span className="text-[11px] font-semibold truncate">{ic.label}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right 5 cols: Image Uploader */}
+                <div className="lg:col-span-5">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <ImageIcon className="w-4 h-4 text-[#0B2A5B]" />
+                      <span>Photo de couverture de la catégorie</span>
+                    </span>
+                  </div>
+                  <ImageUploader
+                    value={cat.image_url || ""}
+                    onChange={(url) => updateCategory(cat.id, "image_url", url)}
+                    recommendedSize="600×600px"
+                    description="Ratio 1:1 ou 4:3 (recommandé 600×600px)."
+                  />
+                </div>
               </div>
             </div>
-
-            <div className="flex items-center gap-4 shrink-0">
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={cat.is_featured}
-                  onChange={() => toggleFeatured(cat.id)}
-                  className="w-4 h-4 rounded border-slate-300 text-[#8C1A2B] focus:ring-[#8C1A2B] accent-[#8C1A2B]"
-                />
-                <span>Afficher sur Accueil</span>
-              </label>
-
-              <Link
-                href={`/category/${cat.slug}`}
-                target="_blank"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                title="Voir sur le site"
-              >
-                <Eye className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
+
+      {/* ── Sticky Save Bar ───────────────────────────────────── */}
+      {(isDirty || savedSuccess || errorMessage) && (
+        <div className="fixed bottom-6 inset-x-4 sm:inset-x-auto sm:right-8 z-40 max-w-lg bg-white/95 backdrop-blur-md border border-[#E9EDF3] rounded-2xl p-4 shadow-xl flex items-center justify-between gap-4 transition-all">
+          <div className="min-w-0">
+            {savedSuccess && (
+              <span className="text-xs font-bold text-emerald-600 flex items-center gap-1.5">
+                <Check className="w-4 h-4" /> Catégories enregistrées et publiées !
+              </span>
+            )}
+            {errorMessage && (
+              <span className="text-xs font-bold text-red-600">
+                {errorMessage}
+              </span>
+            )}
+            {isDirty && !savedSuccess && !errorMessage && (
+              <span className="text-xs font-bold text-slate-700">
+                Modifications non enregistrées
+              </span>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving || !isDirty}
+            className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-bold transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          >
+            <Save className="w-4 h-4" />
+            <span>{saving ? "Enregistrement..." : "Enregistrer les rayons"}</span>
+          </button>
+        </div>
+      )}
     </form>
   )
 }

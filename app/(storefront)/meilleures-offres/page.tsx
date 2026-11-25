@@ -3,7 +3,7 @@ import { getBestOfferProducts, getCatalogProducts, getAllCategories, getBrands }
 import { ShopCatalog } from "@/components/shop/ShopCatalog"
 
 export const metadata: Metadata = {
-  title: "Meilleures Offres & Promotions | ProExcel",
+  title: "Meilleures Offres & Promotions",
   description: "Profitez des meilleures promotions et réductions sur les livres, cahiers et fournitures scolaires au Maroc.",
 }
 

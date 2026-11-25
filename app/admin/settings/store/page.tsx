@@ -1,27 +1,31 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
-import Link from "next/link"
-import Image from "next/image"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, Save, Check, Building2, Phone, Mail, MapPin, Upload, Loader2, AlertCircle } from "lucide-react"
+import { Save, Check, Building2, Phone, Mail, MapPin, Loader2, AlertCircle, Clock, MessageCircle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { ImageUploader } from "@/components/admin/ImageUploader"
+import { saveGeneralStoreSettingsAction } from "@/lib/actions/storefront-actions"
 import { recordAdminAuditAction } from "@/lib/admin/audit"
+import { SettingsSubnav } from "@/components/admin/SettingsSubnav"
 
 export default function StoreSettingsPage() {
   const router = useRouter()
-  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [storeName, setStoreName] = useState("Papeterie Pro Excel")
   const [tagline, setTagline] = useState("Fournitures Scolaires, de Bureau & Librairie")
-  const [logoUrl, setLogoUrl] = useState("/logo.png")
+  const [logoUrl, setLogoUrl] = useState<string | null>("/logo.png")
   const [email, setEmail] = useState("contact@proexcel.store")
   const [phone, setPhone] = useState("+212 522-123456")
+  const [whatsapp, setWhatsapp] = useState("+212 661-234567")
   const [address, setAddress] = useState("Boulevard Al Massira Al Khadra, Casablanca, Maroc")
+  const [openingHours, setOpeningHours] = useState("Du Lundi au Samedi : 09h00 - 19h30")
+  const [priceIncludesVat, setPriceIncludesVat] = useState(true)
+
   const [savedSuccess, setSavedSuccess] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
-  const [isUploadingLogo, setIsUploadingLogo] = useState(false)
-  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   useEffect(() => {
     async function loadSettings() {
@@ -40,7 +44,13 @@ export default function StoreSettingsPage() {
           if (data.logo_url) setLogoUrl(data.logo_url)
           if (data.contact_email) setEmail(data.contact_email)
           if (data.contact_phone) setPhone(data.contact_phone)
+          if ((data as any).whatsapp_number) setWhatsapp((data as any).whatsapp_number)
+          else if ((data.social_links as any)?.whatsapp) setWhatsapp((data.social_links as any).whatsapp)
           if (data.address) setAddress(data.address)
+          if ((data as any).opening_hours) setOpeningHours((data as any).opening_hours)
+          if (typeof (data as any).price_includes_vat === "boolean") {
+            setPriceIncludesVat((data as any).price_includes_vat)
+          }
         }
       } catch (err) {
         console.warn("[store-settings] Error loading:", err)
@@ -51,224 +61,234 @@ export default function StoreSettingsPage() {
     loadSettings()
   }, [])
 
-  async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    setIsUploadingLogo(true)
-    setUploadError(null)
-
-    try {
-      const formData = new FormData()
-      formData.append("file", file)
-      formData.append("bucket", "site-assets")
-
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: formData,
-      })
-
-      const data = await res.json()
-      if (!res.ok || !data.success || !data.url) {
-        throw new Error(data.error || "Erreur lors du téléchargement du logo")
-      }
-
-      setLogoUrl(data.url)
-    } catch (err: any) {
-      console.error("[store-settings] Logo upload failed:", err)
-      setUploadError(err.message || "Erreur de téléchargement")
-    } finally {
-      setIsUploadingLogo(false)
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ""
-      }
-    }
-  }
-
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
+    setIsSaving(true)
+    setErrorMessage(null)
+
     try {
-      const supabase = createClient()
-      await supabase
-        .from("store_settings")
-        .upsert({
-          id: 1,
-          store_name: storeName,
-          description: tagline,
-          logo_url: logoUrl,
-          contact_email: email,
-          contact_phone: phone,
-          address: address,
-          updated_at: new Date().toISOString(),
-        })
-
-      // Revalidate storefront cache without needing a hard browser refresh
-      try {
-        await fetch("/api/revalidate")
-      } catch (revErr) {
-        console.warn("[store-settings] Revalidation call failed:", revErr)
-      }
-
-      router.refresh()
-      setSavedSuccess(true)
-      setTimeout(() => setSavedSuccess(false), 2500)
+      await saveGeneralStoreSettingsAction({
+        store_name: storeName,
+        description: tagline,
+        logo_url: logoUrl,
+        contact_email: email,
+        contact_phone: phone,
+        whatsapp_number: whatsapp,
+        address: address,
+        opening_hours: openingHours,
+        price_includes_vat: priceIncludesVat,
+      })
 
       recordAdminAuditAction({
         action: "settings.update_store",
         targetTable: "store_settings",
         details: { store_name: storeName, contact_email: email, contact_phone: phone },
-      }).catch((e) => console.warn("[admin-audit] Store settings log failed:", e))
-    } catch (err) {
-      console.warn("[store-settings] Error saving:", err)
+      }).catch((auditErr) => console.warn("[admin-audit] Log failed:", auditErr))
+
+      setSavedSuccess(true)
+      setTimeout(() => setSavedSuccess(false), 2500)
+      router.refresh()
+    } catch (err: any) {
+      console.error("[store-settings] Save error:", err)
+      setErrorMessage(err?.message || "Erreur lors de l'enregistrement.")
+    } finally {
+      setIsSaving(false)
     }
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
+    <form onSubmit={handleSave} className="space-y-6 max-w-4xl">
       {/* ── Top Bar ───────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E9EDF3]">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Paramètres de la Boutique</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Informations générales, coordonnées et identité légale affichées sur le site.
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">Paramètres de la Boutique</h1>
+          <p className="text-xs text-[#64748B] mt-0.5">
+            Identité commerciale, logo officiel et coordonnées de contact affichées sur tout le site.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {savedSuccess && (
-            <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
+            <span className="text-xs font-bold text-[#16A34A] flex items-center gap-1">
               <Check className="w-4 h-4" /> Enregistré !
+            </span>
+          )}
+
+          {errorMessage && (
+            <span className="text-xs font-bold text-[#DC2626] flex items-center gap-1">
+              <AlertCircle className="w-4 h-4" /> {errorMessage}
             </span>
           )}
 
           <button
             type="submit"
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+            disabled={isSaving || isLoading}
+            className="inline-flex items-center gap-2 h-11 sm:h-10 px-5 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50 min-h-[44px]"
           >
-            <Save className="w-4 h-4" />
-            <span>Enregistrer</span>
+            {isSaving ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Enregistrement…</span>
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4" />
+                <span>Enregistrer</span>
+              </>
+            )}
           </button>
         </div>
       </div>
 
-      {/* ── Form Body ─────────────────────────────────────────── */}
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-xs space-y-5 max-w-2xl">
-        {/* ── Logo Section ───────────────────────────────────── */}
-        <div className="space-y-2 pb-5 border-b border-[#F1F5F9]">
-          <label className="text-xs font-bold text-slate-700 block">
-            Logo officiel du site
-          </label>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            {/* Logo Preview */}
-            <div className="relative w-36 h-20 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center p-2 overflow-hidden shrink-0 shadow-inner">
-              {logoUrl ? (
-                <Image
-                  src={logoUrl}
-                  alt="Aperçu Logo"
-                  width={140}
-                  height={60}
-                  className="max-h-full max-w-full object-contain"
-                  priority
-                />
-              ) : (
-                <span className="text-xs font-bold text-slate-400">Aucun logo</span>
-              )}
-            </div>
+      <SettingsSubnav />
 
-            {/* Upload Action */}
-            <div className="flex flex-col gap-2">
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleLogoUpload}
-                accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                className="hidden"
-                id="logo-file-input"
+      {isLoading ? (
+        <div className="flex items-center justify-center p-12 bg-white border border-[#E9EDF3] rounded-2xl">
+          <Loader2 className="w-6 h-6 animate-spin text-[#0B2A5B]" />
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {/* Card 1: Logo & Visual Identity */}
+          <div className="bg-white border border-[#E9EDF3] rounded-2xl p-6 shadow-xs space-y-5">
+            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#0B2A5B]" />
+              Identité de marque &amp; Logo
+            </h2>
+
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-700 block">
+                Logo principal (Navbar &amp; Footer)
+              </label>
+              <ImageUploader
+                value={logoUrl}
+                onChange={(url) => setLogoUrl(url)}
+                recommendedSize="280 x 80 px (PNG transparent)"
+                description="Image au format PNG, WebP ou SVG. Utilisée dans l'en-tête et le pied de page."
               />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploadingLogo}
-                className="inline-flex items-center gap-2 h-9 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer w-fit"
-              >
-                {isUploadingLogo ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8C1A2B]" />
-                    <span>Téléchargement...</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-3.5 h-3.5 text-[#8C1A2B]" />
-                    <span>Changer le logo</span>
-                  </>
-                )}
-              </button>
-              <p className="text-[11px] text-slate-500 leading-tight">
-                Format PNG avec fond transparent recommandé (max 5 Mo). Stocké dans Supabase Storage (<code className="text-[10px] bg-slate-100 px-1 py-0.5 rounded">site-assets</code>).
-              </p>
-              {uploadError && (
-                <p className="text-xs text-rose-600 flex items-center gap-1 font-medium">
-                  <AlertCircle className="w-3.5 h-3.5" /> {uploadError}
-                </p>
-              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">Nom commercial</label>
+                <input
+                  type="text"
+                  required
+                  value={storeName}
+                  onChange={(e) => setStoreName(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-bold text-slate-900 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">Slogan / Description courte</label>
+                <input
+                  type="text"
+                  value={tagline}
+                  onChange={(e) => setTagline(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs text-slate-700 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
+            </div>
+
+            {/* VAT Checkbox */}
+            <div className="pt-2">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={priceIncludesVat}
+                  onChange={(e) => setPriceIncludesVat(e.target.checked)}
+                  className="w-4 h-4 rounded text-[#0B2A5B] focus:ring-[#0B2A5B]"
+                />
+                <span className="text-xs font-semibold text-slate-700">
+                  Tous les prix affichés sur le site sont TTC (TVA marocaine incluse)
+                </span>
+              </label>
+            </div>
+          </div>
+
+          {/* Card 2: Contact Channels & Addresses */}
+          <div className="bg-white border border-[#E9EDF3] rounded-2xl p-6 shadow-xs space-y-5">
+            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <Phone className="w-4 h-4 text-[#0B2A5B]" />
+              Coordonnées &amp; Service Client
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-slate-400" />
+                  Téléphone appel direct
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium text-slate-800 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <MessageCircle className="w-3.5 h-3.5 text-emerald-500" />
+                  Numéro WhatsApp
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  placeholder="+212 6XX-XXXXXX"
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium text-slate-800 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-slate-400" />
+                  Email de contact
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium text-slate-800 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                  Adresse du magasin / Siège
+                </label>
+                <input
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs text-slate-700 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-slate-400" />
+                  Horaires d&apos;ouverture
+                </label>
+                <input
+                  type="text"
+                  value={openingHours}
+                  onChange={(e) => setOpeningHours(e.target.value)}
+                  placeholder="Du Lundi au Samedi : 09h00 - 19h30"
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#E9EDF3] text-xs text-slate-700 outline-none focus:border-[#0B2A5B]"
+                />
+              </div>
             </div>
           </div>
         </div>
-
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">Nom commercial</label>
-          <input
-            type="text"
-            required
-            value={storeName}
-            onChange={(e) => setStoreName(e.target.value)}
-            className="w-full h-10 px-3.5 rounded-xl border border-[#E2E8F0] text-xs font-bold text-slate-900 outline-none focus:border-[#8C1A2B]"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">Slogan / Description courte</label>
-          <input
-            type="text"
-            value={tagline}
-            onChange={(e) => setTagline(e.target.value)}
-            className="w-full h-10 px-3.5 rounded-xl border border-[#E2E8F0] text-xs text-slate-700 outline-none focus:border-[#8C1A2B]"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">Email de contact</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl border border-[#E2E8F0] text-xs text-slate-700 outline-none focus:border-[#8C1A2B]"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">Téléphone service client</label>
-            <input
-              type="text"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl border border-[#E2E8F0] text-xs text-slate-700 outline-none focus:border-[#8C1A2B]"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">Adresse physique</label>
-          <input
-            type="text"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            className="w-full h-10 px-3.5 rounded-xl border border-[#E2E8F0] text-xs text-slate-700 outline-none focus:border-[#8C1A2B]"
-          />
-        </div>
-      </div>
+      )}
     </form>
   )
 }

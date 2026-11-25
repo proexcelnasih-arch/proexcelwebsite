@@ -86,12 +86,12 @@ export function generateOrderConfirmationHtml(data: OrderEmailData): string {
           
           <!-- Header Banner -->
           <tr>
-            <td style="background: linear-gradient(135deg, #8C1A2B 0%, #6B1320 100%); padding: 32px 24px; text-align: center;">
+            <td style="background: linear-gradient(135deg, #071A3D 0%, #0B2A5B 100%); padding: 32px 24px; text-align: center;">
               <h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: 2px; color: #FFFFFF; text-transform: uppercase;">
-                NADIAA
+                PROEXCEL
               </h1>
-              <p style="margin: 8px 0 0 0; font-size: 13px; color: #E5C158; font-weight: 600; letter-spacing: 0.5px;">
-                Papeterie, Librairie &amp; Fournitures de Qualité
+              <p style="margin: 8px 0 0 0; font-size: 13px; color: #93C5FD; font-weight: 600; letter-spacing: 0.5px;">
+                Papeterie, Fournitures Scolaires &amp; Matériel de Bureau
               </p>
             </td>
           </tr>
@@ -110,11 +110,11 @@ export function generateOrderConfirmationHtml(data: OrderEmailData): string {
               <!-- Order Number Badge -->
               <div style="background-color: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 10px; padding: 14px 18px; margin-bottom: 28px;">
                 <span style="font-size: 12px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.5px;">Numéro de commande</span>
-                <div style="font-size: 18px; font-weight: 800; color: #8C1A2B; margin-top: 2px;">#${escapeHtml(data.order_number)}</div>
+                <div style="font-size: 18px; font-weight: 800; color: #0B2A5B; margin-top: 2px;">#${escapeHtml(data.order_number)}</div>
               </div>
 
               <!-- Order Items Section -->
-              <h3 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 800; color: #0F172A; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #8C1A2B; padding-bottom: 6px;">
+              <h3 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 800; color: #0F172A; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #0B2A5B; padding-bottom: 6px;">
                 Produits commandés
               </h3>
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 24px;">
@@ -147,7 +147,7 @@ export function generateOrderConfirmationHtml(data: OrderEmailData): string {
                 </tr>
                 <tr>
                   <td style="font-size: 16px; font-weight: 800; color: #0F172A;">Total</td>
-                  <td style="font-size: 20px; font-weight: 900; color: #8C1A2B; text-align: right;">${data.total} DH</td>
+                  <td style="font-size: 20px; font-weight: 900; color: #0B2A5B; text-align: right;">${data.total} DH</td>
                 </tr>
               </table>
 
@@ -185,7 +185,7 @@ export function generateOrderConfirmationHtml(data: OrderEmailData): string {
               </p>
               <p style="margin: 16px 0 0 0; font-size: 14px; font-weight: 600; color: #0F172A;">
                 Merci pour votre confiance,<br />
-                <span style="color: #8C1A2B;">L'équipe Nadiaa</span>
+                <span style="color: #0B2A5B;">L'équipe ProExcel</span>
               </p>
             </td>
           </tr>
@@ -195,10 +195,10 @@ export function generateOrderConfirmationHtml(data: OrderEmailData): string {
             <td style="background-color: #F1F5F9; padding: 20px 24px; text-align: center; border-top: 1px solid #E2E8F0;">
               <p style="margin: 0; font-size: 12px; color: #64748B;">
                 Des questions sur votre commande ? Contactez-nous sur 
-                <a href="mailto:contact@nadiaa.ma" style="color: #8C1A2B; text-decoration: none; font-weight: 600;">contact@nadiaa.ma</a>
+                <a href="mailto:contact@proexcel.ma" style="color: #0B2A5B; text-decoration: none; font-weight: 600;">contact@proexcel.ma</a>
               </p>
               <p style="margin: 6px 0 0 0; font-size: 11px; color: #94A3B8;">
-                © ${new Date().getFullYear()} Nadiaa. Tous droits réservés.
+                © ${new Date().getFullYear()} ProExcel. Tous droits réservés.
               </p>
             </td>
           </tr>
@@ -279,9 +279,9 @@ export async function sendOrderConfirmationEmail(orderId: string): Promise<{ suc
           Authorization: `Bearer ${resendApiKey}`,
         },
         body: JSON.stringify({
-          from: process.env.EMAIL_FROM || "Nadiaa <commandes@nadiaa.ma>",
+          from: process.env.EMAIL_FROM || "ProExcel <commandes@proexcel.ma>",
           to: [order.customer_email],
-          subject: `Confirmation de commande #${order.order_number} - Nadiaa`,
+          subject: `Confirmation de commande #${order.order_number} - ProExcel`,
           html,
         }),
       })

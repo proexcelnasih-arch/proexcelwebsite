@@ -112,7 +112,7 @@ export default function AdminCouponsPage() {
       sortable: true,
       render: (coup) => (
         <div className="flex items-center gap-2">
-          <span className="font-mono font-black text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200">
+          <span className="font-mono font-black text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-[#E9EDF3]">
             {coup.code}
           </span>
         </div>
@@ -123,7 +123,7 @@ export default function AdminCouponsPage() {
       header: "Réduction",
       sortable: true,
       render: (coup) => (
-        <span className="font-extrabold text-sm text-[#8C1A2B]">
+        <span className="font-extrabold text-sm text-[#0B2A5B]">
           {coup.type === "percentage" ? `-${coup.value}%` : `-${coup.value} DH`}
         </span>
       ),
@@ -144,7 +144,7 @@ export default function AdminCouponsPage() {
           {coup.max_uses && (
             <div className="w-24 h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden">
               <div
-                className="bg-[#8C1A2B] h-full rounded-full"
+                className="bg-[#0B2A5B] h-full rounded-full"
                 style={{ width: `${Math.min(100, (coup.times_used / coup.max_uses) * 100)}%` }}
               />
             </div>
@@ -192,7 +192,7 @@ export default function AdminCouponsPage() {
         <button
           type="button"
           onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+          className="inline-flex items-center gap-2 h-10 px-4 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
         >
           <Plus className="w-4 h-4" strokeWidth={2.5} />
           <span>Créer un Code Promo</span>
@@ -235,7 +235,7 @@ export default function AdminCouponsPage() {
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
                   placeholder="EXCEL2026"
                   required
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 uppercase font-mono font-bold text-sm outline-none focus:border-[#8C1A2B]"
+                  className="w-full h-11 px-3.5 rounded-xl border border-[#E9EDF3] uppercase font-mono font-bold text-sm outline-none focus:border-[#0B2A5B]"
                 />
               </div>
 
@@ -247,7 +247,7 @@ export default function AdminCouponsPage() {
                   <select
                     value={type}
                     onChange={(e) => setType(e.target.value as any)}
-                    className="w-full h-11 px-3 rounded-xl border border-slate-200 text-xs font-medium outline-none focus:border-[#8C1A2B]"
+                    className="w-full h-11 px-3 rounded-xl border border-[#E9EDF3] text-xs font-medium outline-none focus:border-[#0B2A5B]"
                   >
                     <option value="percentage">Pourcentage (%)</option>
                     <option value="fixed">Montant fixe (DH)</option>
@@ -263,7 +263,7 @@ export default function AdminCouponsPage() {
                     onChange={(e) => setValue(Number(e.target.value))}
                     min={1}
                     required
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-medium outline-none focus:border-[#8C1A2B]"
+                    className="w-full h-11 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium outline-none focus:border-[#0B2A5B]"
                   />
                 </div>
               </div>
@@ -278,7 +278,7 @@ export default function AdminCouponsPage() {
                     value={minOrder}
                     onChange={(e) => setMinOrder(Number(e.target.value))}
                     min={0}
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-medium outline-none focus:border-[#8C1A2B]"
+                    className="w-full h-11 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium outline-none focus:border-[#0B2A5B]"
                   />
                 </div>
                 <div>
@@ -290,7 +290,7 @@ export default function AdminCouponsPage() {
                     value={limit}
                     onChange={(e) => setLimit(Number(e.target.value))}
                     min={1}
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-medium outline-none focus:border-[#8C1A2B]"
+                    className="w-full h-11 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium outline-none focus:border-[#0B2A5B]"
                   />
                 </div>
               </div>
@@ -299,13 +299,13 @@ export default function AdminCouponsPage() {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="flex-1 h-11 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors"
+                  className="flex-1 h-11 rounded-xl border border-[#E9EDF3] text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-11 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold transition-colors"
+                  className="flex-1 h-11 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-bold transition-colors cursor-pointer"
                 >
                   Enregistrer
                 </button>

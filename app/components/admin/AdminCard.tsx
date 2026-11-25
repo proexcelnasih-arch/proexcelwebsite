@@ -5,7 +5,6 @@ interface AdminCardProps {
   title?: string
   subtitle?: string
   action?: React.ReactNode
-  accentColor?: string // Defaults to ProExcel burgundy (#8C1A2B)
   children: React.ReactNode
   className?: string
   headerClassName?: string
@@ -16,7 +15,6 @@ export function AdminCard({
   title,
   subtitle,
   action,
-  accentColor = "bg-[#8C1A2B]",
   children,
   className,
   headerClassName,
@@ -27,42 +25,35 @@ export function AdminCard({
   return (
     <div
       className={cn(
-        "bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col",
+        "bg-white rounded-[20px] border border-[#E9EDF3] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-16px_rgba(15,23,42,0.10)] flex flex-col overflow-hidden transition-all duration-200",
         className
       )}
     >
       {hasHeader && (
         <div
           className={cn(
-            "flex items-center justify-between gap-3 px-5 py-4 sm:px-6 border-b border-slate-100",
+            "flex items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-4.5 border-b border-[#E9EDF3] bg-white",
             headerClassName
           )}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            {/* Colored Accent Bar on Title */}
-            <span
-              className={cn("w-1.5 h-4.5 rounded-full shrink-0", accentColor)}
-              aria-hidden="true"
-            />
-            <div className="min-w-0">
-              {title && (
-                <h3 className="font-bold text-sm sm:text-base text-slate-900 tracking-tight truncate">
-                  {title}
-                </h3>
-              )}
-              {subtitle && (
-                <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">
-                  {subtitle}
-                </p>
-              )}
-            </div>
+          <div className="min-w-0">
+            {title && (
+              <h3 className="font-bold text-[17px] text-[#0F172A] tracking-tight truncate">
+                {title}
+              </h3>
+            )}
+            {subtitle && (
+              <p className="text-[12px] sm:text-[13px] text-[#64748B] mt-0.5 truncate">
+                {subtitle}
+              </p>
+            )}
           </div>
 
           {action && <div className="shrink-0 flex items-center">{action}</div>}
         </div>
       )}
 
-      <div className={cn(!noPadding && "p-5 sm:p-6", "flex-1")}>
+      <div className={cn(!noPadding && "p-4 sm:p-6", "flex-1")}>
         {children}
       </div>
     </div>

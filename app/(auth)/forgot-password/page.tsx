@@ -3,9 +3,9 @@ import type { Metadata } from "next"
 import { AuthClient } from "../AuthClient"
 
 export const metadata: Metadata = {
-  title: "Mot de passe oublié — Papeterie Pro Excel",
+  title: "Mot de passe oublié",
   description:
-    "Réinitialisez votre mot de passe en toute sécurité sur Papeterie Pro Excel.",
+    "Réinitialisez votre mot de passe en toute sécurité sur ProExcel.",
 }
 
 export default function ForgotPasswordPage() {

@@ -86,6 +86,28 @@ export async function POST(req: NextRequest) {
       const bytes = await file.arrayBuffer()
       const buffer = Buffer.from(bytes)
 
+      // Strict SVG sanitization check (Amendment D): reject dangerous scripts/foreignObjects/handlers
+      if (mimeType === "image/svg+xml") {
+        const svgContent = buffer.toString("utf8")
+        if (
+          /<script/i.test(svgContent) ||
+          /<foreignObject/i.test(svgContent) ||
+          /javascript:/i.test(svgContent) ||
+          /\son[a-z]+\s*=/i.test(svgContent) ||
+          /<iframe/i.test(svgContent) ||
+          /<object/i.test(svgContent) ||
+          /<embed/i.test(svgContent)
+        ) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: "Fichier SVG non sécurisé : contient des scripts, balises ou gestionnaires d'événements interdits.",
+            },
+            { status: 400 }
+          )
+        }
+      }
+
       // Random UUID filename sanitization (eliminates path traversal and user-controlled names)
       const ext = MIME_TO_EXT[mimeType] || "jpg"
       const safeRandomId = crypto.randomUUID().replace(/-/g, "")
@@ -123,5 +145,45 @@ export async function POST(req: NextRequest) {
       { success: false, error: "Erreur lors du téléchargement du fichier. Veuillez réessayer." },
       { status: 500 }
     )
+  }
+}
+
+/**
+ * DELETE /api/admin/upload
+ * Deletes an old asset from Supabase Storage when replaced or removed.
+ */
+export async function DELETE(req: NextRequest) {
+  try {
+    const adminAuth = await requireAdmin(req)
+    if (adminAuth.errorResponse) return adminAuth.errorResponse
+
+    const body = await req.json().catch(() => ({}))
+    const { url, bucket = "site-assets" } = body
+
+    if (!url || typeof url !== "string") {
+      return NextResponse.json({ success: false, error: "URL requise." }, { status: 400 })
+    }
+
+    // Match path inside bucket from public URL: /storage/v1/object/public/<bucket>/<path>
+    const regex = new RegExp(`/storage/v1/object/public/${bucket}/(.+)$`)
+    const match = url.match(regex)
+
+    if (!match || !match[1]) {
+      // Not a Supabase bucket asset (e.g. Unsplash or external), ignore storage delete
+      return NextResponse.json({ success: true, message: "URL externe, aucune suppression nécessaire." })
+    }
+
+    const filePath = decodeURIComponent(match[1])
+    const supabase = await createAdminClient()
+    const { error } = await supabase.storage.from(bucket).remove([filePath])
+
+    if (error) {
+      console.warn("[api/admin/upload] Deletion warning:", error.message)
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (err: any) {
+    console.error("[api/admin/upload] Delete error:", err)
+    return NextResponse.json({ success: false, error: "Erreur lors de la suppression." }, { status: 500 })
   }
 }

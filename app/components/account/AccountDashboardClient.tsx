@@ -263,7 +263,7 @@ export function AccountDashboardClient({
             
             {/* User Profile Card */}
             <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-light)] text-white font-extrabold text-xl flex items-center justify-center shadow-md shrink-0">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#071A3D] to-[#0B2A5B] text-white font-extrabold text-xl flex items-center justify-center shadow-md shrink-0">
                 {userInitial}
               </div>
               <div className="min-w-0">
@@ -292,7 +292,7 @@ export function AccountDashboardClient({
                     className={cn(
                       "w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all duration-150 cursor-pointer select-none",
                       isActive
-                        ? "bg-[var(--color-primary)] text-white shadow-xs"
+                        ? "bg-[#0B2A5B] text-white shadow-xs"
                         : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
                     )}
                   >
@@ -392,7 +392,7 @@ export function AccountDashboardClient({
                         <button
                           type="button"
                           onClick={() => setActiveTab("orders")}
-                          className="text-xs font-bold text-[var(--color-primary)] hover:underline flex items-center gap-1 cursor-pointer"
+                          className="text-xs font-bold text-[#0B2A5B] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <span>Voir tout l&apos;historique</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -413,7 +413,7 @@ export function AccountDashboardClient({
                         </div>
                         <Link
                           href="/boutique"
-                          className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
+                          className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-colors cursor-pointer"
                         >
                           <span>Découvrir la boutique</span>
                           <ArrowRight className="w-4 h-4" />
@@ -448,7 +448,7 @@ export function AccountDashboardClient({
                               </div>
 
                               <div className="flex items-center gap-4 justify-between sm:justify-end">
-                                <span className="font-extrabold text-base text-[var(--color-primary)]">
+                                <span className="font-extrabold text-base text-[#0B2A5B]">
                                   {formatPrice(order.total)}
                                 </span>
                                 <button
@@ -477,7 +477,7 @@ export function AccountDashboardClient({
                           <button
                             type="button"
                             onClick={() => setActiveTab("profile")}
-                            className="text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
+                            className="text-xs font-bold text-[#0B2A5B] hover:underline cursor-pointer"
                           >
                             Modifier
                           </button>
@@ -496,7 +496,7 @@ export function AccountDashboardClient({
                           <button
                             type="button"
                             onClick={() => setActiveTab("addresses")}
-                            className="text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
+                            className="text-xs font-bold text-[#0B2A5B] hover:underline cursor-pointer"
                           >
                             Gérer
                           </button>
@@ -546,7 +546,7 @@ export function AccountDashboardClient({
                       </div>
                       <Link
                         href="/boutique"
-                        className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
+                        className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
                       >
                         <span>Faire mes achats</span>
                         <ArrowRight className="w-4 h-4" />
@@ -597,7 +597,7 @@ export function AccountDashboardClient({
                             <div className="flex items-center justify-between md:justify-end gap-5 pt-3 md:pt-0 border-t md:border-t-0 border-slate-200/60">
                               <div className="text-right">
                                 <span className="text-xs text-slate-400 block">Total TTC</span>
-                                <span className="font-extrabold text-lg text-[var(--color-primary)]">
+                                <span className="font-extrabold text-lg text-[#0B2A5B]">
                                   {formatPrice(order.total)}
                                 </span>
                               </div>
@@ -605,7 +605,7 @@ export function AccountDashboardClient({
                               <button
                                 type="button"
                                 onClick={() => setSelectedOrder(order)}
-                                className="h-10 px-4 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                                className="h-10 px-4 rounded-xl bg-[#0B2A5B] hover:bg-[#071A3D] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 <span>Voir détails</span>
@@ -655,7 +655,7 @@ export function AccountDashboardClient({
                           onChange={(e) => setFullName(e.target.value)}
                           required
                           placeholder="Votre nom complet"
-                          className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
+                          className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 outline-none focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10"
                         />
                       </div>
                     </div>
@@ -689,7 +689,7 @@ export function AccountDashboardClient({
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="06 XX XX XX XX"
-                          className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
+                          className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 outline-none focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10"
                         />
                       </div>
                     </div>
@@ -698,7 +698,7 @@ export function AccountDashboardClient({
                       <button
                         type="submit"
                         disabled={isSavingProfile}
-                        className="h-11 px-6 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+                        className="h-11 px-6 rounded-xl bg-[#0B2A5B] hover:bg-[#071A3D] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
                       >
                         {isSavingProfile ? (
                           <>
@@ -732,7 +732,7 @@ export function AccountDashboardClient({
                     <button
                       type="button"
                       onClick={handleOpenAddAddress}
-                      className="h-10 px-4 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                      className="h-10 px-4 rounded-xl bg-[#0B2A5B] hover:bg-[#071A3D] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Ajouter une adresse</span>
@@ -753,7 +753,7 @@ export function AccountDashboardClient({
                       <button
                         type="button"
                         onClick={handleOpenAddAddress}
-                        className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-[#0B2A5B] hover:bg-[#071A3D] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-colors cursor-pointer"
                       >
                         <Plus className="w-4 h-4" />
                         <span>Ajouter une adresse maintenant</span>
@@ -825,7 +825,7 @@ export function AccountDashboardClient({
                     </div>
                     <Link
                       href="/wishlist"
-                      className="h-10 px-4 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
+                      className="h-10 px-4 rounded-xl bg-[#0B2A5B] hover:bg-[#071A3D] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>Ouvrir la page complète</span>
@@ -833,8 +833,8 @@ export function AccountDashboardClient({
                   </div>
 
                   <div className="text-center py-10 space-y-4">
-                    <div className="w-16 h-16 mx-auto rounded-3xl bg-rose-50 border border-rose-200 flex items-center justify-center text-[var(--color-primary)]">
-                      <Heart className="w-8 h-8 fill-[var(--color-primary)]" />
+                    <div className="w-16 h-16 mx-auto rounded-3xl bg-rose-50 border border-rose-200 flex items-center justify-center text-[#DC2626]">
+                      <Heart className="w-8 h-8 fill-[#DC2626]" />
                     </div>
                     <div>
                       <h4 className="font-bold text-slate-800 text-base">Gérez vos articles favoris</h4>
@@ -844,7 +844,7 @@ export function AccountDashboardClient({
                     </div>
                     <Link
                       href="/wishlist"
-                      className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
+                      className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
                     >
                       <span>Voir ma liste de souhaits</span>
                       <ArrowRight className="w-4 h-4" />
@@ -875,7 +875,7 @@ export function AccountDashboardClient({
               value={addrFullName}
               onChange={(e) => setAddrFullName(e.target.value)}
               placeholder="Ex. Karim Alaoui"
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 outline-none focus:border-[var(--color-primary)]"
+              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 outline-none focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10"
             />
           </div>
 
@@ -888,7 +888,7 @@ export function AccountDashboardClient({
                 value={addrPhone}
                 onChange={(e) => setAddrPhone(e.target.value)}
                 placeholder="06 XX XX XX XX"
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 outline-none focus:border-[var(--color-primary)]"
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 outline-none focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10"
               />
             </div>
 
@@ -897,7 +897,7 @@ export function AccountDashboardClient({
               <select
                 value={addrCity}
                 onChange={(e) => setAddrCity(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 outline-none focus:border-[var(--color-primary)] bg-white"
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 outline-none focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10 bg-white"
               >
                 {MOROCCAN_CITIES.map((c) => (
                   <option key={c} value={c}>
@@ -916,7 +916,7 @@ export function AccountDashboardClient({
               value={addrLine}
               onChange={(e) => setAddrLine(e.target.value)}
               placeholder="Ex. 14 Bd Zerktouni, Apt 5"
-              className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-800 outline-none focus:border-[var(--color-primary)]"
+              className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-800 outline-none focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10"
             />
           </div>
 
@@ -925,7 +925,7 @@ export function AccountDashboardClient({
               type="checkbox"
               checked={addrIsDefault}
               onChange={(e) => setAddrIsDefault(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
+              className="w-4 h-4 rounded border-slate-300 text-[#0B2A5B] focus:ring-[#0B2A5B]"
             />
             <span>Définir comme adresse de livraison par défaut</span>
           </label>
@@ -941,7 +941,7 @@ export function AccountDashboardClient({
             <button
               type="submit"
               disabled={isSavingAddr}
-              className="h-10 px-5 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+              className="h-10 px-5 rounded-xl bg-[#0B2A5B] hover:bg-[#071A3D] text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
             >
               {isSavingAddr && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>Enregistrer l&apos;adresse</span>
@@ -975,13 +975,13 @@ export function AccountDashboardClient({
                       <div
                         className={cn(
                           "w-7 h-7 mx-auto rounded-full flex items-center justify-center text-xs font-bold transition-all",
-                          isDone ? "bg-[var(--color-primary)] text-white shadow-xs" : "bg-slate-200 text-slate-500",
-                          isCurrent && "ring-4 ring-[var(--color-primary)]/20"
+                          isDone ? "bg-[#0B2A5B] text-white shadow-xs" : "bg-slate-200 text-slate-500",
+                          isCurrent && "ring-4 ring-[#0B2A5B]/20"
                         )}
                       >
                         {isDone ? <Check className="w-3.5 h-3.5" /> : idx + 1}
                       </div>
-                      <span className={cn("text-[10px] block mt-1.5 font-bold truncate", isDone ? "text-[var(--color-primary)]" : "text-slate-400")}>
+                      <span className={cn("text-[10px] block mt-1.5 font-bold truncate", isDone ? "text-[#0B2A5B]" : "text-slate-400")}>
                         {step.label}
                       </span>
                     </div>
@@ -1059,7 +1059,7 @@ export function AccountDashboardClient({
                 )}
                 <div className="flex justify-between text-slate-900 font-black text-sm pt-1 border-t border-slate-200">
                   <span>Total</span>
-                  <span className="text-[var(--color-primary)]">{formatPrice(selectedOrder.total)}</span>
+                  <span className="text-[#0B2A5B]">{formatPrice(selectedOrder.total)}</span>
                 </div>
               </div>
             </div>

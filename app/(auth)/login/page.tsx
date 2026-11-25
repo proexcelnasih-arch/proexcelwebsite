@@ -3,9 +3,9 @@ import type { Metadata } from "next"
 import { AuthClient } from "../AuthClient"
 
 export const metadata: Metadata = {
-  title: "Connexion — Papeterie Pro Excel",
+  title: "Connexion",
   description:
-    "Connectez-vous à votre compte Papeterie Pro Excel pour retrouver vos commandes et vos fournitures favorites.",
+    "Connectez-vous à votre compte ProExcel pour retrouver vos commandes et vos fournitures favorites.",
 }
 
 export default function LoginPage() {

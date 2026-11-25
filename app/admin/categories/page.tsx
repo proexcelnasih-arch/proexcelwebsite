@@ -69,6 +69,19 @@ export default function AdminCategoriesPage() {
   const cardFileInputRef = useRef<HTMLInputElement>(null)
   const [activeUploadCatId, setActiveUploadCatId] = useState<string | null>(null)
 
+  // Flag categories sharing duplicate images (A5 requirement)
+  const imageCounts = new Map<string, number>()
+  categories.forEach((cat) => {
+    if (cat.image) {
+      imageCounts.set(cat.image, (imageCounts.get(cat.image) || 0) + 1)
+    }
+    cat.subcategories.forEach((sub) => {
+      if (sub.image_url) {
+        imageCounts.set(sub.image_url, (imageCounts.get(sub.image_url) || 0) + 1)
+      }
+    })
+  })
+
   async function loadCategories() {
     setIsLoading(true)
     try {
@@ -314,7 +327,7 @@ export default function AdminCategoriesPage() {
             setNewCatImage("")
             setShowAddModal(true)
           }}
-          className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+          className="inline-flex items-center gap-2 h-10 px-4 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
         >
           <Plus className="w-4 h-4" strokeWidth={2.5} />
           <span>Nouvelle Catégorie</span>
@@ -324,7 +337,7 @@ export default function AdminCategoriesPage() {
       {/* ── Categories Grid ───────────────────────────────────── */}
       {isLoading ? (
         <div className="p-12 text-center text-slate-400 text-sm flex items-center justify-center gap-2">
-          <Loader2 className="w-5 h-5 animate-spin text-[#8C1A2B]" />
+          <Loader2 className="w-5 h-5 animate-spin text-[#0B2A5B]" />
           <span>Chargement des catégories...</span>
         </div>
       ) : (
@@ -332,14 +345,14 @@ export default function AdminCategoriesPage() {
           {categories.map((cat) => (
             <div
               key={cat.id}
-              className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col justify-between hover:border-slate-300 transition-colors"
+              className="bg-white rounded-2xl border border-[#E9EDF3] shadow-xs p-5 flex flex-col justify-between hover:border-slate-300 transition-colors"
             >
               <div>
                 {/* Category Header */}
                 <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
                   <div className="flex items-center gap-3.5 min-w-0">
                     {/* Category Image + Quick Upload Trigger */}
-                    <div className="relative group/img w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 shadow-2xs">
+                    <div className="relative group/img w-14 h-14 rounded-xl bg-slate-100 border border-[#E9EDF3] overflow-hidden shrink-0 shadow-2xs">
                       <Image
                         src={cat.image}
                         alt={cat.name}
@@ -367,10 +380,18 @@ export default function AdminCategoriesPage() {
                     </div>
 
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <h2 className="font-display font-bold text-base text-slate-900 truncate">
                           {cat.name}
                         </h2>
+                        {Boolean(cat.image && (imageCounts.get(cat.image) ?? 0) > 1) && (
+                          <span
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md"
+                            title="Cette image est partagée par d'autres catégories"
+                          >
+                            ⚠️ Image partagée ({imageCounts.get(cat.image)})
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -410,7 +431,7 @@ export default function AdminCategoriesPage() {
                     <button
                       type="button"
                       onClick={() => setDeleteTarget({ id: cat.id, name: cat.name })}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
                       title="Supprimer la catégorie"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -433,7 +454,7 @@ export default function AdminCategoriesPage() {
                         setNewCatImage("")
                         setShowAddModal(true)
                       }}
-                      className="text-[11px] font-semibold text-[#8C1A2B] hover:underline flex items-center gap-1"
+                      className="text-[11px] font-semibold text-[#0B2A5B] hover:underline flex items-center gap-1"
                     >
                       <Plus className="w-3 h-3" />
                       <span>Ajouter</span>
@@ -450,17 +471,25 @@ export default function AdminCategoriesPage() {
                           <div className="flex items-center gap-2.5 min-w-0">
                             {/* Subcategory thumbnail if present */}
                             {sub.image_url ? (
-                              <div className="relative w-7 h-7 rounded-lg overflow-hidden shrink-0 border border-slate-200">
+                              <div className="relative w-7 h-7 rounded-lg overflow-hidden shrink-0 border border-[#E9EDF3]">
                                 <Image src={sub.image_url} alt={sub.name} fill className="object-cover" />
                               </div>
                             ) : (
                               <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             )}
                             <span className="font-semibold text-slate-700 truncate">{sub.name}</span>
+                            {Boolean(sub.image_url && (imageCounts.get(sub.image_url) ?? 0) > 1) && (
+                              <span
+                                className="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded shrink-0"
+                                title="Image partagée avec d'autres catégories"
+                              >
+                                ⚠️ Partagée
+                              </span>
+                            )}
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-[10px] font-bold text-slate-400 bg-white px-2 py-0.5 rounded-md border border-slate-200">
+                            <span className="text-[10px] font-bold text-slate-400 bg-white px-2 py-0.5 rounded-md border border-[#E9EDF3]">
                               {sub.products_count} prod.
                             </span>
                             <button
@@ -482,7 +511,7 @@ export default function AdminCategoriesPage() {
                             <button
                               type="button"
                               onClick={() => setDeleteTarget({ id: sub.id, name: sub.name })}
-                              className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-1 rounded transition-colors"
+                              className="text-slate-400 hover:text-[#DC2626] hover:bg-[#FEF2F2] p-1 rounded transition-colors"
                               title="Supprimer sous-catégorie"
                             >
                               <Trash2 className="w-3 h-3" />
@@ -500,7 +529,7 @@ export default function AdminCategoriesPage() {
               {/* Bottom count badge */}
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span>Total articles associés :</span>
-                <span className="font-bold text-[#8C1A2B]">{cat.products_count} références</span>
+                <span className="font-bold text-[#0B2A5B]">{cat.products_count} références</span>
               </div>
             </div>
           ))}
@@ -546,7 +575,7 @@ export default function AdminCategoriesPage() {
                   onChange={(e) => setNewCatName(e.target.value)}
                   placeholder="Ex: Cahiers & Blocs"
                   required
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-medium outline-none focus:border-[#8C1A2B]"
+                  className="w-full h-11 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium outline-none focus:border-[#0B2A5B]"
                 />
               </div>
 
@@ -559,7 +588,7 @@ export default function AdminCategoriesPage() {
                   value={newCatDesc}
                   onChange={(e) => setNewCatDesc(e.target.value)}
                   placeholder="Description courte pour le site"
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-medium outline-none focus:border-[#8C1A2B]"
+                  className="w-full h-11 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium outline-none focus:border-[#0B2A5B]"
                 />
               </div>
 
@@ -573,7 +602,7 @@ export default function AdminCategoriesPage() {
                     value={newCatImage}
                     onChange={(e) => setNewCatImage(e.target.value)}
                     placeholder="URL de l'image..."
-                    className="flex-1 h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-medium outline-none focus:border-[#8C1A2B]"
+                    className="flex-1 h-11 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium outline-none focus:border-[#0B2A5B]"
                   />
                   <label className="h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors">
                     {isUploading ? (
@@ -604,7 +633,7 @@ export default function AdminCategoriesPage() {
                 </div>
                 {newCatImage && (
                   <div className="mt-2 flex items-center gap-2">
-                    <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-slate-200">
+                    <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-[#E9EDF3]">
                       <Image src={newCatImage} alt="Aperçu" fill className="object-cover" />
                     </div>
                     <span className="text-[10px] text-emerald-600 font-semibold truncate">
@@ -618,13 +647,13 @@ export default function AdminCategoriesPage() {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="flex-1 h-11 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="flex-1 h-11 rounded-xl border border-[#E9EDF3] text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-11 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold transition-colors cursor-pointer"
+                  className="flex-1 h-11 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-bold transition-colors cursor-pointer"
                 >
                   Créer
                 </button>
@@ -663,7 +692,7 @@ export default function AdminCategoriesPage() {
                     setEditCategory({ ...editCategory, name: e.target.value })
                   }
                   required
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-medium outline-none focus:border-[#8C1A2B]"
+                  className="w-full h-11 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium outline-none focus:border-[#0B2A5B]"
                 />
               </div>
 
@@ -677,7 +706,7 @@ export default function AdminCategoriesPage() {
                   onChange={(e) =>
                     setEditCategory({ ...editCategory, description: e.target.value })
                   }
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-medium outline-none focus:border-[#8C1A2B]"
+                  className="w-full h-11 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium outline-none focus:border-[#0B2A5B]"
                 />
               </div>
 
@@ -693,7 +722,7 @@ export default function AdminCategoriesPage() {
                       setEditCategory({ ...editCategory, image_url: e.target.value })
                     }
                     placeholder="URL de l'image..."
-                    className="flex-1 h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-medium outline-none focus:border-[#8C1A2B]"
+                    className="flex-1 h-11 px-3.5 rounded-xl border border-[#E9EDF3] text-xs font-medium outline-none focus:border-[#0B2A5B]"
                   />
                   <label className="h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors">
                     {isUploading ? (
@@ -724,7 +753,7 @@ export default function AdminCategoriesPage() {
                 </div>
                 {editCategory.image_url && (
                   <div className="mt-2.5 flex items-center gap-3">
-                    <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-slate-200 shadow-2xs">
+                    <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-[#E9EDF3] shadow-2xs">
                       <Image
                         src={editCategory.image_url}
                         alt="Aperçu"
@@ -743,13 +772,13 @@ export default function AdminCategoriesPage() {
                 <button
                   type="button"
                   onClick={() => setEditCategory(null)}
-                  className="flex-1 h-11 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="flex-1 h-11 rounded-xl border border-[#E9EDF3] text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-11 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold transition-colors cursor-pointer"
+                  className="flex-1 h-11 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-bold transition-colors cursor-pointer"
                 >
                   Enregistrer
                 </button>

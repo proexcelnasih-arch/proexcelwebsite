@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 import React from "react"
 
 // ── Badge ─────────────────────────────────────────────────────
-type BadgeVariant = "new" | "sale" | "bestseller" | "featured" | "outofstock" | "default" | "accent"
+type BadgeVariant = "new" | "sale" | "bestseller" | "featured" | "outofstock" | "default" | "accent" | "info"
 
 interface BadgeProps {
   variant?: BadgeVariant
@@ -13,13 +13,14 @@ interface BadgeProps {
 }
 
 const badgeVariantStyles: Record<BadgeVariant, string> = {
-  new: "bg-[var(--color-badge-new)] text-[var(--color-text-primary)] font-bold",
-  sale: "bg-[var(--color-discount)] text-white",
-  bestseller: "bg-[var(--color-primary)] text-white",
-  featured: "bg-[var(--color-success)] text-white",
-  outofstock: "bg-[var(--color-neutral-400)] text-white",
-  default: "bg-[var(--color-neutral-200)] text-[var(--color-text-secondary)]",
-  accent: "bg-[var(--color-accent)] text-[var(--color-text-primary)] font-bold",
+  new: "bg-[#EEF3FB] text-[#0B2A5B] font-bold border border-[#E2E8F0]",
+  sale: "bg-[#DC2626] text-white font-bold",
+  info: "bg-[#EEF3FB] text-[#0B2A5B] font-semibold border border-[#E2E8F0]",
+  bestseller: "bg-[#0B2A5B] text-white font-bold",
+  featured: "bg-emerald-600 text-white font-bold",
+  outofstock: "bg-slate-200 text-slate-700",
+  default: "bg-[#F6F8FC] text-[#475569] border border-[#E2E8F0]",
+  accent: "bg-[#0B2A5B] text-white font-bold",
 }
 
 function Badge({ variant = "default", className, children }: BadgeProps) {

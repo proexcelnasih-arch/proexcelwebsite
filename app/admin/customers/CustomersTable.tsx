@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { Eye } from "lucide-react"
 import { DataTable, type Column } from "@/components/admin/DataTable"
+import { formatPrice } from "@/lib/utils"
 import type { AdminCustomer } from "@/lib/admin/admin-queries"
 
 export function CustomersTable({ customers }: { customers: AdminCustomer[] }) {
@@ -58,8 +59,8 @@ export function CustomersTable({ customers }: { customers: AdminCustomer[] }) {
       header: "Dépenses Totales",
       sortable: true,
       render: (cust) => (
-        <span className="font-extrabold text-sm text-[#8C1A2B]">
-          {cust.total_spent.toLocaleString()} DH
+        <span className="font-extrabold text-sm text-[#0B2A5B]">
+          {formatPrice(cust.total_spent)}
         </span>
       ),
     },
@@ -78,7 +79,7 @@ export function CustomersTable({ customers }: { customers: AdminCustomer[] }) {
         <div className="flex items-center justify-end">
           <Link
             href={`/admin/customers/${cust.id}`}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-[#8C1A2B] hover:bg-slate-100 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B2A5B] hover:bg-slate-100 transition-colors"
             title="Détails du client"
           >
             <Eye className="w-4 h-4" />
@@ -105,17 +106,17 @@ export function CustomersTable({ customers }: { customers: AdminCustomer[] }) {
 
       {/* ── 3 Summary KPI Cards ───────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-[#E9EDF3] rounded-2xl p-5 shadow-xs">
           <p className="text-xs font-semibold text-slate-500 mb-1">Total Clients Inscrits</p>
           <p className="text-2xl font-bold text-slate-900">{customers.length}</p>
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-[#E9EDF3] rounded-2xl p-5 shadow-xs">
           <p className="text-xs font-semibold text-slate-500 mb-1">Clients Ayant Commandé</p>
           <p className="text-2xl font-bold text-emerald-600">{activeCustomers}</p>
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-[#E9EDF3] rounded-2xl p-5 shadow-xs">
           <p className="text-xs font-semibold text-slate-500 mb-1">Volume Total Dépensé</p>
-          <p className="text-2xl font-bold text-[#8C1A2B]">{totalRevenue.toLocaleString()} DH</p>
+          <p className="text-2xl font-bold text-[#0B2A5B]">{formatPrice(totalRevenue)}</p>
         </div>
       </div>
 

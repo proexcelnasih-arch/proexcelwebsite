@@ -1,126 +1,137 @@
-import Image from "next/image"
+"use client"
+
 import { Star, CheckCircle2 } from "lucide-react"
+import { motion, useReducedMotion } from "framer-motion"
 
-const DEFAULT_REVIEWS = [
-  {
-    name: "Yassine B.",
-    initials: "YB",
-    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80",
-    city: "Casablanca",
-    rating: 5,
-    title: "Livraison impeccable pour la rentrée",
-    comment:
-      "J'ai commandé tous les manuels scolaires et cahiers pour mes deux enfants. Reçu en 24h à Casablanca, emballage soigné et livres conformes au programme.",
-    verified: true,
-  },
-  {
-    name: "Salma M.",
-    initials: "SM",
-    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80",
-    city: "Rabat",
-    rating: 5,
-    title: "Papeterie de grande qualité",
-    comment:
-      "Excellente sélection de fournitures de marque (Clairefontaine, Faber-Castell). Le service client sur WhatsApp est très réactif et professionnel !",
-    verified: true,
-  },
-  {
-    name: "Omar T.",
-    initials: "OT",
-    avatar: "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=120&auto=format&fit=crop&q=80",
-    city: "Marrakech",
-    rating: 5,
-    title: "Paiement à la livraison sans souci",
-    comment:
-      "Très bonne expérience d'achat. Le kit complet pour le collège m'a fait gagner un temps précieux. Paiement à la réception simple et rapide.",
-    verified: true,
-  },
-]
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  if (parts.length >= 2 && parts[0] && parts[1]) {
+    return (parts[0][0] + parts[1][0]).toUpperCase()
+  }
+  return (name.trim().slice(0, 2) || "CL").toUpperCase()
+}
 
-export function HomeReviews({ reviews }: { reviews?: any[] }) {
-  const displayReviews = (reviews && reviews.length > 0)
-    ? reviews.map((r) => ({
-        name: r.profiles?.full_name || "Client Vérifié",
-        initials: (r.profiles?.full_name || "CV").slice(0, 2).toUpperCase(),
-        avatar: r.profiles?.avatar_url || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80",
-        city: "Maroc",
-        rating: r.rating || 5,
-        title: r.title || (r.products?.name ? `Avis sur ${r.products.name}` : "Très satisfait"),
-        comment: r.comment || "Commande reçue rapidement et bien emballée. Service irréprochable !",
-        verified: r.is_verified_purchase ?? true,
-      }))
-    : DEFAULT_REVIEWS
+export function HomeReviews({
+  reviews,
+  eyebrow,
+  title,
+  subtitle,
+}: {
+  reviews?: any[]
+  eyebrow?: string | null
+  title?: string | null
+  subtitle?: string | null
+}) {
+  const shouldReduceMotion = useReducedMotion()
+
+  // Hide testimonial section entirely when empty (no fake fallbacks)
+  if (!reviews || reviews.length === 0) {
+    return null
+  }
+
+  const displayReviews = reviews.map((r) => {
+    const fullName = r.profiles?.full_name || "Client Vérifié"
+    return {
+      name: fullName,
+      initials: getInitials(fullName),
+      city: r.city || "Maroc",
+      rating: r.rating || 5,
+      title: r.title || (r.products?.name ? `Avis sur ${r.products.name}` : "Avis vérifié"),
+      comment: r.comment || "Commande reçue rapidement et soignée.",
+      verified: r.is_verified_purchase ?? true,
+    }
+  })
+
+  // Compute real average rating from the reviews in DB
+  const averageRating = (
+    displayReviews.reduce((sum, r) => sum + (r.rating || 5), 0) / displayReviews.length
+  ).toFixed(1)
 
   return (
-    <section
-      className="py-14 lg:py-18 bg-white border-t border-[var(--color-border)]"
+    <motion.section
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
+      whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.4 }}
+      className="py-10 lg:py-16 bg-[#F6F8FC] border-b border-[#E2E8F0]"
       aria-labelledby="reviews-heading"
     >
       <div className="container-site">
         {/* Section Header */}
         <div className="text-center max-w-xl mx-auto mb-10">
-          <p className="text-eyebrow mb-1.5">Avis Clients</p>
-          <h2
-            id="reviews-heading"
-            className="text-section-title mb-2.5"
-          >
-            Ce que disent nos clients
+          <p className="text-xs font-extrabold uppercase tracking-wider text-[#0B2A5B] mb-1.5">
+            {eyebrow || "Avis Clients"}
+          </p>
+          <h2 id="reviews-heading" className="text-2xl sm:text-3xl font-display font-bold text-[#0F172A] tracking-tight mb-2.5">
+            {title || "Ce que disent nos clients"}
           </h2>
-          <div className="flex items-center justify-center gap-2 text-sm text-[var(--color-text-secondary)]">
-            <div className="flex items-center gap-0.5 text-[var(--color-accent)]">
+          {subtitle && (
+            <p className="text-xs sm:text-sm text-slate-500 mb-3 max-w-md mx-auto">
+              {subtitle}
+            </p>
+          )}
+          <div className="flex items-center justify-center gap-2 text-sm text-[#475569]">
+            <div className="flex items-center gap-0.5 text-[#F59E0B]">
               {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-4 h-4 fill-[var(--color-accent)]" strokeWidth={1.75} />
+                <Star
+                  key={i}
+                  className="w-4 h-4 fill-[#F59E0B] text-[#F59E0B]"
+                  strokeWidth={1.75}
+                />
               ))}
             </div>
-            <span className="font-semibold text-[var(--color-text-primary)]">4.9 / 5</span>
-            <span className="text-[var(--color-text-muted)]">•</span>
-            <span>+1 250 commandes livrées au Maroc</span>
+            <span className="font-bold text-[#0F172A]">
+              {averageRating} / 5
+            </span>
+            <span className="text-[#475569]">•</span>
+            <span>{displayReviews.length} avis vérifié{displayReviews.length > 1 ? "s" : ""}</span>
           </div>
         </div>
 
-        {/* 3 Review Cards */}
+        {/* Real Review Cards with Initials Avatars (strictly no stock images) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {displayReviews.slice(0, 3).map((review, idx) => (
             <div
               key={idx}
-              className="bg-white border border-[var(--color-border)] rounded-2xl p-6 flex flex-col justify-between shadow-sm hover:shadow-md hover:border-[var(--color-primary)]/30 hover:-translate-y-0.5 transition-all duration-200"
+              className="bg-white border border-[#E2E8F0] rounded-2xl p-6 flex flex-col justify-between shadow-xs hover:shadow-md hover:border-[#0B2A5B]/40 hover:-translate-y-0.5 transition-all duration-200"
             >
               <div>
                 {/* Stars */}
-                <div className="flex items-center gap-1 mb-3 text-[var(--color-accent)]">
-                  {[...Array(review.rating)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-[var(--color-accent)]" strokeWidth={1.75} />
+                <div className="flex items-center gap-1 mb-3 text-[#F59E0B]">
+                  {[...Array(Math.min(5, Math.max(1, review.rating)))].map((_, i) => (
+                    <Star
+                      key={i}
+                      className="w-4 h-4 fill-[#F59E0B] text-[#F59E0B]"
+                      strokeWidth={1.75}
+                    />
                   ))}
                 </div>
 
                 {/* Title */}
-                <h3 className="text-sm font-bold text-[var(--color-text-primary)] mb-2 leading-snug">
+                <h3 className="text-sm font-bold text-[#0F172A] mb-2 leading-snug">
                   &ldquo;{review.title}&rdquo;
                 </h3>
 
                 {/* Comment */}
-                <p className="text-[13px] text-[var(--color-text-secondary)] leading-relaxed mb-4">
+                <p className="text-[13px] text-[#475569] leading-relaxed mb-4">
                   {review.comment}
                 </p>
               </div>
 
-              {/* Author with Avatar and verified badge */}
-              <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-between gap-3">
+              {/* Author with Initials Avatar (no Unsplash stock) */}
+              <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="relative w-9 h-9 rounded-full overflow-hidden shrink-0 border border-[var(--color-border)]">
-                    <Image
-                      src={review.avatar}
-                      alt={review.name}
-                      fill
-                      sizes="36px"
-                      className="object-cover"
-                    />
+                  <div
+                    className="w-9 h-9 rounded-full bg-[#0B2A5B] text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs select-none"
+                    aria-hidden="true"
+                  >
+                    {review.initials}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[var(--color-text-primary)] truncate">
+                    <p className="text-xs font-bold text-[#0F172A] truncate">
                       {review.name}
                     </p>
-                    <p className="text-[11px] text-[var(--color-text-muted)]">
+                    <p className="text-[11px] text-[#475569]">
                       {review.city}
                     </p>
                   </div>
@@ -128,7 +139,7 @@ export function HomeReviews({ reviews }: { reviews?: any[] }) {
 
                 {review.verified && (
                   <div
-                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--color-success)] bg-[var(--color-success-bg)] px-2 py-0.5 rounded-full shrink-0"
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0"
                     title="Achat vérifié"
                   >
                     <CheckCircle2 className="w-3 h-3" />
@@ -140,6 +151,6 @@ export function HomeReviews({ reviews }: { reviews?: any[] }) {
           ))}
         </div>
       </div>
-    </section>
+    </motion.section>
   )
 }

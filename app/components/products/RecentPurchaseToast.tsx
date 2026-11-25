@@ -6,7 +6,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { ShoppingBag, X, CheckCircle } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
-import { cn } from "@/lib/utils"
+import { cn, formatProductTitle } from "@/lib/utils"
 import type { RecentPurchase } from "@/types"
 
 interface RecentPurchaseToastProps {
@@ -80,7 +80,7 @@ export function RecentPurchaseToast({ purchases }: RecentPurchaseToastProps) {
                     className="object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-[var(--color-primary)]">
+                  <div className="w-full h-full flex items-center justify-center bg-[#EEF3FB] text-[#0B2A5B]">
                     <ShoppingBag className="w-5 h-5" />
                   </div>
                 )}
@@ -96,9 +96,9 @@ export function RecentPurchaseToast({ purchases }: RecentPurchaseToastProps) {
                 </div>
                 <Link
                   href={current.product_slug ? `/product/${current.product_slug}` : "#"}
-                  className="text-xs font-semibold text-[var(--color-primary)] line-clamp-1 hover:underline"
+                  className="text-xs font-semibold text-[#0B2A5B] hover:text-[#DC2626] line-clamp-2 hover:underline transition-colors"
                 >
-                  {current.product_name}
+                  {formatProductTitle(current.product_name)}
                 </Link>
                 <p className="text-[10px] text-slate-400 font-medium mt-0.5">
                   {current.time_ago_text} • Achat vérifié

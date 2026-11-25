@@ -1,12 +1,12 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, Suspense } from "react"
+import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
 import {
   Plus,
   Search,
-  SlidersHorizontal,
   Edit2,
   Trash2,
   ExternalLink,
@@ -15,28 +15,38 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
-  Filter,
   Package,
-  Layers,
-  Sparkles,
-  ArrowUpDown,
-  Check,
   X,
   RefreshCw,
+  MoreHorizontal,
+  ChevronDown,
+  Eye,
 } from "lucide-react"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { createClient } from "@/lib/supabase/client"
 import { formatProductListItem } from "@/lib/supabase/formatters"
 import type { ProductListItem } from "@/types"
-import { cn } from "@/lib/utils"
+import { cn, formatPrice, formatProductTitle } from "@/lib/utils"
 
-export default function AdminProductsPage() {
+function ProductsContent() {
+  const searchParams = useSearchParams()
+  const initialSearch = searchParams.get("search") || ""
+
   const [products, setProducts] = useState<ProductListItem[]>([])
-  const [searchQuery, setSearchQuery] = useState("")
+  const [searchQuery, setSearchQuery] = useState(initialSearch)
+
+  useEffect(() => {
+    const s = searchParams.get("search")
+    if (s !== null) {
+      setSearchQuery(s)
+    }
+  }, [searchParams])
+
   const [selectedCategory, setSelectedCategory] = useState("all")
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive" | "out_of_stock">("all")
   const [currentPage, setCurrentPage] = useState(1)
-  const pageSize = 12
+  const [pageSize, setPageSize] = useState(12)
+  const [activeMenuId, setActiveMenuId] = useState<string | null>(null)
 
   const [deleteProduct, setDeleteProduct] = useState<ProductListItem | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -50,6 +60,17 @@ export default function AdminProductsPage() {
       return () => clearTimeout(timer)
     }
   }, [toastMessage])
+
+  // Close open action menu on outside click
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (!(e.target as HTMLElement).closest("[data-product-menu]")) {
+        setActiveMenuId(null)
+      }
+    }
+    window.addEventListener("click", handleClickOutside)
+    return () => window.removeEventListener("click", handleClickOutside)
+  }, [])
 
   // Load products from Supabase
   async function loadProducts() {
@@ -83,25 +104,21 @@ export default function AdminProductsPage() {
     products.forEach((p) => {
       if (p.category_name) cats.add(p.category_name)
     })
-    return Array.from(cats)
+    return Array.from(cats).sort()
   }, [products])
 
   // Filtered products based on search, category, and status
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
-      // Search matching (name, SKU, category, slug)
       const q = searchQuery.toLowerCase().trim()
       const matchesSearch =
         !q ||
         p.name.toLowerCase().includes(q) ||
-        p.slug.toLowerCase().includes(q) ||
         (p.sku && p.sku.toLowerCase().includes(q)) ||
         (p.category_name && p.category_name.toLowerCase().includes(q))
 
-      // Category matching
       const matchesCategory = selectedCategory === "all" || p.category_name === selectedCategory
 
-      // Status matching
       let matchesStatus = true
       if (statusFilter === "active") matchesStatus = p.is_active && (p.stock ?? 0) > 0
       else if (statusFilter === "inactive") matchesStatus = !p.is_active
@@ -114,7 +131,7 @@ export default function AdminProductsPage() {
   // Reset pagination on filter change
   useEffect(() => {
     setCurrentPage(1)
-  }, [searchQuery, selectedCategory, statusFilter])
+  }, [searchQuery, selectedCategory, statusFilter, pageSize])
 
   // Pagination slice
   const totalPages = Math.ceil(filteredProducts.length / pageSize) || 1
@@ -190,292 +207,424 @@ export default function AdminProductsPage() {
 
   return (
     <div className="space-y-6 max-w-[1600px] mx-auto antialiased">
-      {/* ── 1. Page Header (Shopify / Modern SaaS Style) ─────────────── */}
+      {/* ── 1. Page Header (Quiet Luxury) ─────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-[28px] font-bold text-[#0F172A] tracking-tight leading-none">
               Produits
             </h1>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#8C1A2B]/10 text-[#8C1A2B] border border-[#8C1A2B]/15">
+            <span className="text-xs font-medium text-[#64748B]">
               {products.length} références
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-sm text-[#64748B] mt-1.5">
             Gérez votre catalogue de fournitures, livres, prix et niveaux de stock.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          {/* Refresh action: icon-only with tooltip */}
           <button
             type="button"
             onClick={loadProducts}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors"
-            title="Rafraîchir les données"
+            className="w-10 h-10 rounded-[12px] border border-[#E9EDF3] bg-white hover:bg-[#F3F5F9] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
+            title="Actualiser la liste"
+            aria-label="Actualiser la liste"
           >
-            <RefreshCw className={cn("w-3.5 h-3.5 text-slate-500", isLoading && "animate-spin text-[#8C1A2B]")} />
-            <span className="hidden sm:inline">Actualiser</span>
+            <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin text-[#0B2A5B]")} />
           </button>
 
+          {/* Primary Action: Sentence case "Nouveau produit" */}
           <Link
             href="/admin/products/new"
-            className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#8C1A2B] hover:bg-[#701422] text-white text-xs font-bold shadow-sm shadow-[#8C1A2B]/20 hover:shadow-md hover:shadow-[#8C1A2B]/30 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer"
+            className="inline-flex items-center gap-2 h-10 px-4 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-semibold shadow-xs hover:shadow transition-all cursor-pointer"
           >
-            <Plus className="w-4 h-4" strokeWidth={2.5} />
-            <span>Nouveau Produit</span>
+            <Plus className="w-4 h-4" strokeWidth={2} />
+            <span>Nouveau produit</span>
           </Link>
         </div>
       </div>
 
-      {/* ── 2. Top Controls Bar: Search & Filter Pills ───────────────── */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        {/* Search Input on Left */}
-        <div className="relative flex-1 max-w-md">
-          <Search
-            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            strokeWidth={2}
-          />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rechercher par nom, SKU, catégorie…"
-            className="w-full h-10 pl-10 pr-9 rounded-xl bg-slate-50 border border-gray-200 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#8C1A2B] focus:ring-2 focus:ring-[#8C1A2B]/15 transition-all"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+      {/* ── 2. Monolithic Card (Integrated Toolbar + Edge-to-Edge Table) ── */}
+      <div className="bg-white rounded-[20px] border border-[#E9EDF3] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-16px_rgba(15,23,42,0.08)] overflow-hidden flex flex-col">
+        {/* Toolbar: Search on left, segmented tabs & category select on right */}
+        <div className="p-4 border-b border-[#E9EDF3] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white">
+          {/* Search Input */}
+          <div className="relative flex-1 max-w-md">
+            <Search
+              className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              strokeWidth={2}
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Rechercher par nom, SKU, catégorie…"
+              className="w-full h-10 pl-10 pr-9 rounded-[12px] bg-[#F8FAFC] border border-[#E9EDF3] text-sm text-[#0F172A] placeholder:text-[#64748B]/60 outline-none focus:bg-white focus:border-[#0B2A5B] focus:ring-1 focus:ring-[#0B2A5B] transition-all"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] p-1"
+                aria-label="Effacer la recherche"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Right Controls: Segmented Status Control + Category Select */}
+          <div className="flex items-center gap-2.5 flex-wrap justify-start lg:justify-end">
+            {/* Segmented Status Tabs */}
+            <div className="inline-flex items-center p-1 rounded-[12px] bg-[#F3F5F9] text-xs font-medium text-[#64748B]">
+              {(
+                [
+                  { id: "all", label: "Tous" },
+                  { id: "active", label: "Actifs" },
+                  { id: "out_of_stock", label: "Rupture" },
+                  { id: "inactive", label: "Inactifs" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-[9px] transition-all cursor-pointer font-medium text-xs",
+                    statusFilter === tab.id
+                      ? "bg-white text-[#0F172A] font-semibold shadow-xs"
+                      : "text-[#64748B] hover:text-[#0F172A]"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Category Select */}
+            <div className="relative">
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="appearance-none h-10 pl-3 pr-8 rounded-[12px] bg-white border border-[#E9EDF3] text-xs font-medium text-[#0F172A] outline-none focus:border-[#0B2A5B] focus:ring-1 focus:ring-[#0B2A5B] cursor-pointer min-h-[44px] sm:min-h-0"
+              >
+                <option value="all">Toutes les catégories</option>
+                {categoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-[#64748B] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile View (< 768px): Refined Cards */}
+        <div className="block md:hidden p-3 space-y-3 bg-[#F8FAFC]">
+          {isLoading ? (
+            Array.from({ length: 3 }).map((_, idx) => (
+              <div key={idx} className="p-4 rounded-[16px] bg-white border border-[#E9EDF3] animate-pulse space-y-2.5">
+                <div className="h-4 bg-[#E9EDF3] rounded w-1/3" />
+                <div className="h-3 bg-[#E9EDF3] rounded w-2/3" />
+              </div>
+            ))
+          ) : paginatedProducts.length > 0 ? (
+            paginatedProducts.map((prod) => {
+              const qty = prod.stock ?? 0
+              const threshold = prod.min_stock_threshold ?? 5
+              const isOutOfStock = qty === 0
+              const isLowStock = !isOutOfStock && qty <= threshold
+
+              return (
+                <div
+                  key={prod.id}
+                  className="p-4 rounded-[16px] border border-[#E9EDF3] bg-white space-y-3 shadow-xs"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="relative w-12 h-12 rounded-[10px] border border-[#E9EDF3] overflow-hidden bg-[#F3F5F9] shrink-0">
+                      {prod.primary_image ? (
+                        <Image
+                          src={prod.primary_image}
+                          alt={prod.name}
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[#64748B]">
+                          <ImageOff className="w-4 h-4" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <Link
+                        href={`/admin/products/${prod.id}/edit`}
+                        className="font-semibold text-sm text-[#0F172A] hover:text-[#0B2A5B] block line-clamp-2 leading-snug"
+                      >
+                        {formatProductTitle(prod.name)}
+                      </Link>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-xs text-[#64748B]">
+                          {prod.category_name || "Sans catégorie"}
+                        </span>
+                        {prod.sku && (
+                          <span className="text-[11px] font-mono text-[#64748B]">
+                            · {prod.sku}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-[#E9EDF3] text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm text-[#0F172A]">
+                        {formatPrice(prod.price)}
+                      </span>
+                      {isOutOfStock ? (
+                        <span className="text-xs font-semibold text-[#DC2626]">Rupture</span>
+                      ) : isLowStock ? (
+                        <span className="text-xs font-semibold text-[#D97706]">{qty} (Stock faible)</span>
+                      ) : (
+                        <span className="text-xs text-[#64748B]">{qty} en stock</span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(prod.id)}
+                        className={cn(
+                          "px-2.5 py-1 rounded-[8px] text-xs font-medium border transition-colors cursor-pointer min-h-[36px]",
+                          prod.is_active
+                            ? "bg-white text-[#64748B] border-[#E9EDF3]"
+                            : "bg-[#F3F5F9] text-[#64748B] border-[#E9EDF3]"
+                        )}
+                      >
+                        {prod.is_active ? "Actif" : "Inactif"}
+                      </button>
+                      <Link
+                        href={`/admin/products/${prod.id}/edit`}
+                        className="p-2 rounded-[10px] text-[#64748B] hover:text-[#0B2A5B] hover:bg-[#F3F5F9] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center"
+                        title="Modifier"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              )
+            })
+          ) : (
+            <div className="p-8 text-center bg-white rounded-[16px] border border-[#E9EDF3]">
+              <Package className="w-8 h-8 text-[#64748B]/40 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-[#0F172A]">Aucun produit trouvé</p>
+            </div>
           )}
         </div>
 
-        {/* Filter Buttons on Right */}
-        <div className="flex items-center gap-2 flex-wrap justify-start md:justify-end">
-          {/* Status Filter Pills */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 text-xs font-semibold text-slate-600">
-            {(
-              [
-                { id: "all", label: "Tous" },
-                { id: "active", label: "Actifs" },
-                { id: "out_of_stock", label: "Rupture" },
-                { id: "inactive", label: "Inactifs" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setStatusFilter(tab.id)}
-                className={cn(
-                  "px-3 py-1.5 rounded-lg transition-all duration-200 cursor-pointer",
-                  statusFilter === tab.id
-                    ? "bg-white text-[#8C1A2B] font-bold shadow-2xs"
-                    : "hover:text-slate-900"
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Category Dropdown */}
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="h-10 px-3 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-slate-700 outline-none focus:border-[#8C1A2B] focus:ring-2 focus:ring-[#8C1A2B]/15 shadow-2xs cursor-pointer"
-          >
-            <option value="all">Toutes les catégories</option>
-            {categoryOptions.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* ── 3. The Edge-to-Edge Data Table ───────────────────────────── */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden flex flex-col">
-        <div className="overflow-x-auto">
+        {/* Desktop Table (>= 768px): Quiet Luxury Monolithic Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50/75 border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <tr className="sticky top-0 z-10 bg-[#F8FAFC] border-b border-[#E9EDF3] text-[12px] font-medium uppercase tracking-wider text-[#64748B]">
                 <th className="px-5 py-3.5">Produit</th>
                 <th className="px-5 py-3.5">Catégorie</th>
                 <th className="px-5 py-3.5">SKU</th>
-                <th className="px-5 py-3.5">Prix</th>
-                <th className="px-5 py-3.5">Stock</th>
-                <th className="px-5 py-3.5">Statut</th>
+                <th className="px-5 py-3.5 text-right">Prix</th>
+                <th className="px-5 py-3.5 text-right">Stock</th>
+                <th className="px-5 py-3.5 text-center">Statut</th>
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100 text-xs text-slate-700">
+            <tbody className="divide-y divide-[#E9EDF3] text-sm text-[#0F172A]">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-slate-400">
+                  <td colSpan={7} className="py-16 text-center text-[#64748B]">
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <div className="w-7 h-7 rounded-full border-2 border-[#8C1A2B] border-t-transparent animate-spin" />
-                      <span className="text-xs font-medium text-slate-500">Chargement du catalogue...</span>
+                      <div className="w-6 h-6 rounded-full border-2 border-[#0B2A5B] border-t-transparent animate-spin" />
+                      <span className="text-xs text-[#64748B]">Chargement du catalogue...</span>
                     </div>
                   </td>
                 </tr>
               ) : paginatedProducts.length > 0 ? (
                 paginatedProducts.map((prod) => {
                   const qty = prod.stock ?? 0
+                  const threshold = prod.min_stock_threshold ?? 5
                   const isOutOfStock = qty === 0
+                  const isLowStock = !isOutOfStock && qty <= threshold
+                  const isMenuOpen = activeMenuId === prod.id
 
                   return (
                     <tr
                       key={prod.id}
-                      className="hover:bg-slate-50/75 transition-colors group"
+                      className="h-[68px] hover:bg-[#EEF3FB]/40 transition-colors group"
                     >
-                      {/* Product Name + Square Thumbnail */}
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          {/* Square Thumbnail */}
-                          <div className="relative w-11 h-11 rounded-lg border border-gray-200 overflow-hidden bg-slate-50 shrink-0 shadow-2xs">
+                      {/* Product Thumbnail (48px) + Name (2 lines clamped) - NO SLUG */}
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-3.5 min-w-0 max-w-[340px]">
+                          {/* 48px Square Thumbnail */}
+                          <div className="relative w-12 h-12 rounded-[10px] border border-[#E9EDF3] overflow-hidden bg-[#F3F5F9] shrink-0">
                             {prod.primary_image ? (
                               <Image
                                 src={prod.primary_image}
                                 alt={prod.name}
                                 fill
                                 unoptimized
-                                className="object-cover group-hover:scale-105 transition-transform duration-300"
+                                className="object-cover"
                               />
                             ) : (
-                              <div className="w-full h-full bg-amber-50/80 flex flex-col items-center justify-center text-[9px] text-amber-700 font-bold">
-                                <ImageOff className="w-3.5 h-3.5 mb-0.5 text-amber-500" />
-                                <span>No img</span>
+                              <div className="w-full h-full flex items-center justify-center text-[#64748B]/50">
+                                <ImageOff className="w-4 h-4" />
                               </div>
                             )}
                           </div>
 
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <Link
-                                href={`/admin/products/${prod.id}/edit`}
-                                className="font-bold text-sm text-slate-900 hover:text-[#8C1A2B] transition-colors truncate max-w-[240px] block"
-                                title={prod.name}
-                              >
-                                {prod.name}
-                              </Link>
-                              {prod.needs_manual_image && (
-                                <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 shrink-0">
-                                  Sans image
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-[11px] text-slate-400 font-mono mt-0.5 truncate max-w-[200px]">
-                              {prod.slug}
-                            </p>
+                            <Link
+                              href={`/admin/products/${prod.id}/edit`}
+                              className="font-semibold text-sm text-[#0F172A] hover:text-[#0B2A5B] transition-colors line-clamp-2 leading-snug"
+                              title={prod.name}
+                            >
+                              {formatProductTitle(prod.name)}
+                            </Link>
                           </div>
                         </div>
                       </td>
 
-                      {/* Category */}
-                      <td className="px-5 py-3.5">
-                        <span className="text-xs font-semibold text-slate-600 bg-slate-100/80 px-2.5 py-1 rounded-lg">
+                      {/* Category: Plain muted text, no badge box */}
+                      <td className="px-5 py-3">
+                        <span className="text-xs text-[#64748B] font-medium">
                           {prod.category_name || "—"}
                         </span>
                       </td>
 
-                      {/* SKU */}
-                      <td className="px-5 py-3.5">
-                        <span className="font-mono text-xs text-slate-500 bg-gray-50 border border-gray-200/70 px-2 py-0.5 rounded-md">
-                          {prod.sku || prod.slug.slice(0, 10).toUpperCase()}
+                      {/* SKU: Plain 12px monospace muted, no border box */}
+                      <td className="px-5 py-3">
+                        <span className="font-mono text-xs text-[#64748B]">
+                          {prod.sku || "—"}
                         </span>
                       </td>
 
-                      {/* Price */}
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="font-bold text-sm text-slate-900">
-                            {Number(prod.price).toFixed(2)} DH
+                      {/* Price: Right-aligned bold with old price struck through smaller */}
+                      <td className="px-5 py-3 text-right">
+                        <div className="tabular-nums">
+                          <span className="font-bold text-sm text-[#0F172A]">
+                            {formatPrice(prod.price)}
                           </span>
                           {prod.compare_at_price && (
-                            <span className="text-[11px] text-slate-400 line-through">
-                              {Number(prod.compare_at_price).toFixed(2)} DH
+                            <span className="text-[11px] text-[#64748B] line-through block">
+                              {formatPrice(prod.compare_at_price)}
                             </span>
                           )}
                         </div>
                       </td>
 
-                      {/* Stock Quantity */}
-                      <td className="px-5 py-3.5">
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border",
-                            qty > 10
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200/60"
-                              : qty > 0
-                              ? "bg-amber-50 text-amber-700 border-amber-200/60"
-                              : "bg-rose-50 text-rose-700 border-rose-200/60"
+                      {/* Stock: Plain number, red "Rupture" at 0, amber "Stock faible" ONLY if threshold reached */}
+                      <td className="px-5 py-3 text-right">
+                        <div className="tabular-nums">
+                          {isOutOfStock ? (
+                            <span className="text-xs font-semibold text-[#DC2626]">
+                              Rupture
+                            </span>
+                          ) : isLowStock ? (
+                            <span className="text-xs font-semibold text-[#D97706]">
+                              {qty} <span className="text-[11px] font-normal text-[#D97706]/80">(Faible)</span>
+                            </span>
+                          ) : (
+                            <span className="text-xs text-[#0F172A] font-medium">
+                              {qty}
+                            </span>
                           )}
-                        >
-                          <span
-                            className={cn(
-                              "w-1.5 h-1.5 rounded-full shrink-0",
-                              qty > 10 ? "bg-emerald-500" : qty > 0 ? "bg-amber-500" : "bg-rose-500"
-                            )}
-                          />
-                          <span>{qty > 0 ? `${qty} en stock` : "Rupture"}</span>
-                        </span>
+                        </div>
                       </td>
 
-                      {/* Status Toggle Pill */}
-                      <td className="px-5 py-3.5">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleActive(prod.id)}
-                          className={cn(
-                            "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer",
-                            prod.is_active
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/70"
-                              : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100/70"
-                          )}
-                          title="Cliquer pour basculer le statut"
-                        >
-                          <span
-                            className={cn(
-                              "w-1.5 h-1.5 rounded-full",
-                              prod.is_active ? "bg-emerald-500" : "bg-rose-500"
-                            )}
-                          />
-                          <span>{prod.is_active ? "Actif" : "Inactif"}</span>
-                        </button>
+                      {/* Status: No badge when active, subtle gray "Inactif" badge for inactive */}
+                      <td className="px-5 py-3 text-center">
+                        {prod.is_active ? (
+                          <span className="inline-block w-2 h-2 rounded-full bg-[#16A34A]" title="Actif" />
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11px] font-medium bg-[#F3F5F9] text-[#64748B]">
+                            Inactif
+                          </span>
+                        )}
                       </td>
 
-                      {/* Actions */}
-                      <td className="px-5 py-3.5 text-right">
-                        <div className="inline-flex items-center justify-end gap-1">
-                          <Link
-                            href={`/product/${prod.slug}`}
-                            target="_blank"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                            title="Voir sur la boutique"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </Link>
-                          <Link
-                            href={`/admin/products/${prod.id}/edit`}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#8C1A2B] hover:bg-[#8C1A2B]/10 transition-colors"
-                            title="Modifier ce produit"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </Link>
+                      {/* Desktop Row Actions: Quiet "..." menu (40px hit area) */}
+                      <td className="px-5 py-3 text-right">
+                        <div className="relative inline-flex items-center justify-end" data-product-menu>
                           <button
                             type="button"
-                            onClick={() => setDeleteProduct(prod)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                            title="Supprimer définitivement"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setActiveMenuId(isMenuOpen ? null : prod.id)
+                            }}
+                            className={cn(
+                              "w-10 h-10 rounded-[10px] flex items-center justify-center transition-colors cursor-pointer",
+                              isMenuOpen
+                                ? "bg-[#F3F5F9] text-[#0F172A]"
+                                : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F3F5F9]"
+                            )}
+                            title="Actions"
+                            aria-label="Menu d'actions"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <MoreHorizontal className="w-4 h-4" />
                           </button>
+
+                          {/* Popover Action Menu */}
+                          {isMenuOpen && (
+                            <div className="absolute right-0 top-full mt-1 w-48 rounded-[14px] bg-white border border-[#E9EDF3] shadow-[0_10px_30px_-5px_rgba(15,23,42,0.12)] p-1 z-30 animate-in fade-in zoom-in-95 duration-150">
+                              <Link
+                                href={`/admin/products/${prod.id}/edit`}
+                                onClick={() => setActiveMenuId(null)}
+                                className="flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-xs font-medium text-[#0F172A] hover:bg-[#F3F5F9] transition-colors"
+                              >
+                                <Edit2 className="w-3.5 h-3.5 text-[#64748B]" />
+                                <span>Modifier</span>
+                              </Link>
+
+                              <Link
+                                href={`/product/${prod.slug}`}
+                                target="_blank"
+                                onClick={() => setActiveMenuId(null)}
+                                className="flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-xs font-medium text-[#0F172A] hover:bg-[#F3F5F9] transition-colors"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" />
+                                <span>Voir sur la boutique</span>
+                              </Link>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  handleToggleActive(prod.id)
+                                  setActiveMenuId(null)
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-xs font-medium text-[#0F172A] hover:bg-[#F3F5F9] transition-colors text-left cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5 text-[#64748B]" />
+                                <span>{prod.is_active ? "Désactiver" : "Activer"}</span>
+                              </button>
+
+                              <div className="my-1 border-t border-[#E9EDF3]" />
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveMenuId(null)
+                                  setDeleteProduct(prod)
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2] transition-colors text-left cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 text-[#DC2626]" />
+                                <span>Supprimer</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -483,13 +632,13 @@ export default function AdminProductsPage() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-slate-400">
+                  <td colSpan={7} className="py-16 text-center text-[#64748B]">
                     <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
-                      <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
+                      <div className="w-12 h-12 rounded-[16px] bg-[#F3F5F9] flex items-center justify-center text-[#64748B] mb-3">
                         <Package className="w-6 h-6" strokeWidth={1.5} />
                       </div>
-                      <p className="text-sm font-bold text-slate-800 mb-1">Aucun produit trouvé</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-semibold text-[#0F172A] mb-1">Aucun produit trouvé</p>
+                      <p className="text-xs text-[#64748B]">
                         Essayez de modifier votre recherche ou vos filtres de catégorie.
                       </p>
                     </div>
@@ -500,64 +649,90 @@ export default function AdminProductsPage() {
           </table>
         </div>
 
-        {/* ── 4. Table Pagination Footer ──────────────────────────────── */}
-        <div className="px-5 py-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 bg-slate-50/50">
-          <div>
-            Affichage de{" "}
-            <span className="font-bold text-slate-800">
-              {filteredProducts.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
-            </span>{" "}
-            à{" "}
-            <span className="font-bold text-slate-800">
-              {Math.min(currentPage * pageSize, filteredProducts.length)}
-            </span>{" "}
-            sur <span className="font-bold text-slate-800">{filteredProducts.length}</span> produits
+        {/* ── 3. Monolithic Pagination Footer with Per-Page Selector ── */}
+        <div className="px-5 py-3.5 border-t border-[#E9EDF3] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B] bg-white">
+          <div className="flex items-center gap-3">
+            <span>
+              Affichage de{" "}
+              <span className="font-semibold text-[#0F172A]">
+                {filteredProducts.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
+              </span>{" "}
+              à{" "}
+              <span className="font-semibold text-[#0F172A]">
+                {Math.min(currentPage * pageSize, filteredProducts.length)}
+              </span>{" "}
+              sur <span className="font-semibold text-[#0F172A]">{filteredProducts.length}</span>
+            </span>
+
+            {/* Per-page selector */}
+            <div className="hidden sm:flex items-center gap-1.5 border-l border-[#E9EDF3] pl-3">
+              <span className="text-[11px] text-[#64748B]">Par page :</span>
+              <select
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="h-7 px-2 rounded-[8px] bg-[#F8FAFC] border border-[#E9EDF3] text-xs font-medium text-[#0F172A] outline-none cursor-pointer"
+              >
+                {[12, 24, 48, 100].map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-end">
               <button
                 type="button"
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="w-8 h-8 rounded-lg border border-gray-200 bg-white flex items-center justify-center text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                className="h-8 px-2.5 rounded-[10px] border border-[#E9EDF3] bg-white flex items-center justify-center text-[#0F172A] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F3F5F9] transition-colors cursor-pointer min-w-[36px]"
                 aria-label="Page précédente"
               >
                 <ChevronLeft className="w-4 h-4" />
+                <span className="hidden sm:inline ml-1 font-medium text-xs">Précédent</span>
               </button>
 
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
-                .map((page, idx, arr) => {
-                  const prev = arr[idx - 1]
-                  const showEllipsis = prev && page - prev > 1
+              <div className="hidden sm:flex items-center gap-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+                  .map((page, idx, arr) => {
+                    const prev = arr[idx - 1]
+                    const showEllipsis = prev && page - prev > 1
 
-                  return (
-                    <div key={page} className="flex items-center">
-                      {showEllipsis && <span className="px-1.5 text-slate-400">…</span>}
-                      <button
-                        type="button"
-                        onClick={() => setCurrentPage(page)}
-                        className={cn(
-                          "w-8 h-8 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer",
-                          currentPage === page
-                            ? "bg-[#8C1A2B] text-white shadow-xs"
-                            : "border border-gray-200 bg-white text-slate-700 hover:bg-slate-50"
-                        )}
-                      >
-                        {page}
-                      </button>
-                    </div>
-                  )
-                })}
+                    return (
+                      <div key={page} className="flex items-center">
+                        {showEllipsis && <span className="px-1 text-[#64748B]">…</span>}
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPage(page)}
+                          className={cn(
+                            "w-8 h-8 rounded-[10px] text-xs font-semibold transition-all cursor-pointer",
+                            currentPage === page
+                              ? "bg-[#0B2A5B] text-white shadow-xs"
+                              : "border border-[#E9EDF3] bg-white text-[#0F172A] hover:bg-[#F3F5F9]"
+                          )}
+                        >
+                          {page}
+                        </button>
+                      </div>
+                    )
+                  })}
+              </div>
+
+              <span className="sm:hidden font-medium text-[#0F172A]">
+                {currentPage} / {totalPages}
+              </span>
 
               <button
                 type="button"
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="w-8 h-8 rounded-lg border border-gray-200 bg-white flex items-center justify-center text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                className="h-8 px-2.5 rounded-[10px] border border-[#E9EDF3] bg-white flex items-center justify-center text-[#0F172A] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F3F5F9] transition-colors cursor-pointer min-w-[36px]"
                 aria-label="Page suivante"
               >
+                <span className="hidden sm:inline mr-1 font-medium text-xs">Suivant</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -565,7 +740,7 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      {/* ── 5. Permanent Delete Confirm Dialog ────────────────────────── */}
+      {/* ── 4. Permanent Delete Confirm Dialog ────────────────────────── */}
       <ConfirmDialog
         open={deleteProduct !== null}
         onCancel={() => !isDeleting && setDeleteProduct(null)}
@@ -578,24 +753,32 @@ export default function AdminProductsPage() {
         variant="danger"
       />
 
-      {/* ── 6. Toast Notification ────────────────────────────────────── */}
+      {/* ── 5. Toast Notification ────────────────────────────────────── */}
       {toastMessage && (
         <div
           className={cn(
-            "fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold border transition-all duration-300 animate-in fade-in slide-in-from-bottom-3",
+            "fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl text-xs font-medium border transition-all duration-300 animate-in fade-in slide-in-from-bottom-3",
             toastMessage.type === "success"
-              ? "bg-emerald-50 text-emerald-900 border-emerald-200"
-              : "bg-rose-50 text-rose-900 border-rose-200"
+              ? "bg-[#ECFDF3] text-[#16A34A] border-emerald-200"
+              : "bg-[#FEF2F2] text-[#DC2626] border-[#DC2626]/20"
           )}
         >
           {toastMessage.type === "success" ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           ) : (
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-[#DC2626] shrink-0" />
           )}
           <span>{toastMessage.text}</span>
         </div>
       )}
     </div>
+  )
+}
+
+export default function AdminProductsPage() {
+  return (
+    <Suspense fallback={<div className="p-12 text-center text-[#64748B] text-xs">Chargement des produits…</div>}>
+      <ProductsContent />
+    </Suspense>
   )
 }

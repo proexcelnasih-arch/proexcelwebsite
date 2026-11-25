@@ -23,17 +23,17 @@ const baseStyles =
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-light)] focus-visible:ring-[var(--color-primary)] shadow-sm",
+    "bg-[#DC2626] text-white hover:bg-[#B91C1C] focus-visible:ring-[#DC2626] shadow-sm font-bold active:scale-[0.98]",
   secondary:
-    "bg-[var(--color-surface-2)] text-[var(--color-text-primary)] hover:bg-[var(--color-surface-3)] focus-visible:ring-[var(--color-neutral-400)] border border-[var(--color-border)]",
+    "bg-transparent border border-[#0B2A5B] text-[#0B2A5B] hover:bg-[#EEF3FB] focus-visible:ring-[#0B2A5B] font-bold active:scale-[0.98]",
   ghost:
-    "bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text-primary)] focus-visible:ring-[var(--color-neutral-400)]",
+    "bg-transparent text-[#475569] hover:bg-[#EEF3FB] hover:text-[#0B2A5B] focus-visible:ring-[#0B2A5B]",
   outline:
-    "bg-transparent border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white focus-visible:ring-[var(--color-primary)]",
+    "bg-transparent border border-[#DC2626] text-[#DC2626] hover:bg-[#DC2626] hover:text-white focus-visible:ring-[#DC2626]",
   danger:
-    "bg-[var(--color-error)] text-white hover:opacity-90 focus-visible:ring-[var(--color-error)] shadow-sm",
+    "bg-[#DC2626] text-white hover:bg-[#B91C1C] focus-visible:ring-[#DC2626] shadow-sm",
   accent:
-    "bg-[var(--color-accent)] text-[var(--color-text-primary)] hover:bg-[var(--color-accent-light)] focus-visible:ring-[var(--color-accent)] shadow-sm font-bold",
+    "bg-[#0B2A5B] text-white hover:bg-[#123B7A] focus-visible:ring-[#0B2A5B] shadow-sm font-bold",
 }
 
 const sizeStyles: Record<ButtonSize, string> = {

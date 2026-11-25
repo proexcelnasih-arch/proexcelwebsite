@@ -338,9 +338,9 @@ export const ALL_PRODUCTS: FullProductItem[] = [
   },
   {
     id: "9",
-    name: "Kit Rentrée Scolaire Collège Complet — 25 Pièces",
-    slug: "kit-rentree-scolaire-college-complet",
-    product_type: "pack",
+    name: "Set Rentrée Scolaire Fournitures & Écriture — 25 Pièces",
+    slug: "set-rentree-scolaire-fournitures",
+    product_type: "stationery",
     price: 299,
     compare_at_price: 449,
     is_bestseller: false,
@@ -353,25 +353,25 @@ export const ALL_PRODUCTS: FullProductItem[] = [
     images: [
       "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&h=1000&fit=crop&q=85",
     ],
-    category_name: "Kits Scolaires",
-    brand_name: "ProExcel Pack",
+    category_name: "Fournitures Scolaires",
+    brand_name: "Maped",
     stock: 12,
     in_stock: true,
-    sku: "KIT-COLLEGE-25P",
+    sku: "SET-FOURNITURES-25P",
     discount_percentage: 33,
-    short_description: "Pack tout-en-un certifié conforme à la liste officielle des fournitures de collège.",
+    short_description: "Sélection complète certifiée conforme à la liste officielle des fournitures scolaires.",
     description:
-      "Gagnez du temps et faites jusqu'à 35% d'économies avec ce pack prêt à l'emploi conçu par nos libraires. Comprend 6 cahiers grand format, stylos de marque, kit de géométrie complet, surligneurs, crayons de couleur, colle et ciseaux.",
+      "Gagnez du temps et faites jusqu'à 35% d'économies avec ce lot sélectionné par nos libraires. Comprend 6 cahiers grand format, stylos de marque, boîte de géométrie complète, surligneurs, crayons de couleur, colle et ciseaux.",
     specifications: {
       "Contenu": "25 pièces de marques reconnues (Clairefontaine, Maped, BIC, Stabilo)",
-      "Niveau": "Collège (1AC, 2AC, 3AC)",
+      "Niveau": "Collège & Lycée",
       "Économie": "Plus de 150 DH par rapport à l'achat unitaire",
     },
     details: [
       "6x Cahiers grand format 200p Clairefontaine",
-      "1x Kit géométrie 4 pièces incassable Maped",
+      "1x Boîte géométrie 4 pièces incassable Maped",
       "1x Set 4 stylos BIC + 4 surligneurs Stabilo",
-      "1x Trousse offerte avec le pack",
+      "1x Trousse offerte avec le lot",
     ],
     shipping_info: "Livraison gratuite partout au Maroc. Quantités limitées.",
   },
@@ -652,9 +652,9 @@ export const ALL_PRODUCTS: FullProductItem[] = [
   },
   {
     id: "19",
-    name: "Pack Lycée Scientifique Complet — Fournitures & Cahiers",
-    slug: "pack-lycee-scientifique-complet",
-    product_type: "pack",
+    name: "Lot Fournitures Lycée Scientifique — Classeurs & Cahiers",
+    slug: "lot-fournitures-lycee-scientifique",
+    product_type: "stationery",
     price: 349,
     compare_at_price: 480,
     is_bestseller: true,
@@ -665,13 +665,13 @@ export const ALL_PRODUCTS: FullProductItem[] = [
     review_count: 114,
     primary_image: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&h=1000&fit=crop&q=85",
     images: ["https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&h=1000&fit=crop&q=85"],
-    category_name: "Kits Scolaires",
-    brand_name: "ProExcel Pack",
+    category_name: "Fournitures Scolaires",
+    brand_name: "Oxford",
     stock: 20,
     in_stock: true,
-    sku: "KIT-LYCEE-SCI",
+    sku: "LOT-LYCEE-FOURNITURES",
     discount_percentage: 27,
-    short_description: "Pack tout-en-un pour Tronc Commun, 1ère Bac et 2ème Bac Sciences.",
+    short_description: "Fournitures essentielles pour Tronc Commun, 1ère Bac et 2ème Bac Sciences.",
     description: "Comprend les grands cahiers Clairefontaine 200p et 100p, classeurs Oxford, calculatrice scientifique Casio, surligneurs Stabilo et stylos Pilot.",
     specifications: { "Contenu": "30 articles de marques leaders", "Niveau": "Lycée Scientifique et Technique" },
     details: ["Économie garantie de plus de 130 DH", "Conforme aux recommandations des professeurs"],
@@ -830,7 +830,7 @@ export const SAMPLE_NEW_ARRIVALS: ProductListItem[] = [
 ]
 
 export const SAMPLE_OFFERS: ProductListItem[] = [
-  ALL_PRODUCTS[8],  // Kit Rentrée Collège (-33%)
+  ALL_PRODUCTS[8],  // Set Rentrée Scolaire (-33%)
   ALL_PRODUCTS[9],  // Stabilo Boss 8 Couleurs (-29%)
   ALL_PRODUCTS[10], // Classeur Oxford (-29%)
   ALL_PRODUCTS[11], // Manuel Français 1ère Bac (-22%)
@@ -860,7 +860,6 @@ export function getProductsByCategory(categorySlug: string): FullProductItem[] {
     "fournitures-scolaires": "Fournitures Scolaires",
     "bureau": "Bureau",
     "arts-creativite": "Arts & Créativité",
-    "kits-scolaires": "Kits Scolaires",
   }
 
   const categoryName = mapping[categorySlug]

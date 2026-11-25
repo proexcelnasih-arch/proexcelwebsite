@@ -12,6 +12,12 @@ import type {
   HeroSlide,
   PromoTile,
   StoreSettings,
+  HomepageSection,
+  ServiceItem,
+  ThemeSettings,
+  FaqCategory,
+  FaqItem,
+  StaticPage,
 } from "@/types"
 
 export type ProductRow = Database["public"]["Tables"]["products"]["Row"]
@@ -23,6 +29,22 @@ export const PRODUCT_LIST_SELECT =
   "*, product_images(url, is_primary, display_order), categories(name, slug), brands(name, slug)"
 
 export { formatProductListItem }
+export {
+  DEFAULT_HOMEPAGE_SECTIONS,
+  DEFAULT_SERVICE_ITEMS,
+  DEFAULT_THEME_SETTINGS,
+  DEFAULT_FAQ_CATEGORIES,
+  DEFAULT_STATIC_PAGES,
+  DEFAULT_FOOTER_CONFIG,
+} from "@/lib/storefront-defaults"
+import {
+  DEFAULT_HOMEPAGE_SECTIONS,
+  DEFAULT_SERVICE_ITEMS,
+  DEFAULT_THEME_SETTINGS,
+  DEFAULT_FAQ_CATEGORIES,
+  DEFAULT_STATIC_PAGES,
+  DEFAULT_FOOTER_CONFIG,
+} from "@/lib/storefront-defaults"
 
 // ── 1. HOMEPAGE QUERIES ────────────────────────────────────────
 
@@ -74,7 +96,7 @@ export async function getAllCategories(): Promise<Category[]> {
 }
 
 /**
- * Fetch active brands
+ * Fetch active brands ordered by display_order then name
  */
 export async function getBrands(): Promise<Brand[]> {
   try {
@@ -82,13 +104,23 @@ export async function getBrands(): Promise<Brand[]> {
     const { data, error } = await supabase
       .from("brands")
       .select("*")
+      .order("display_order", { ascending: true })
       .order("name", { ascending: true })
 
     if (error || !data) {
-      console.warn("[queries] getBrands error:", error?.message)
-      return []
+      // Fallback if display_order column is missing
+      const fallback = await supabase
+        .from("brands")
+        .select("*")
+        .order("name", { ascending: true })
+
+      if (fallback.error || !fallback.data) {
+        console.warn("[queries] getBrands fallback error:", fallback.error?.message)
+        return []
+      }
+      return (fallback.data as Brand[]).filter((b) => (b as any).is_active !== false)
     }
-    return data
+    return (data as Brand[]).filter((b) => (b as any).is_active !== false)
   } catch (err) {
     console.warn("[queries] getBrands exception:", err)
     return []
@@ -96,7 +128,7 @@ export async function getBrands(): Promise<Brand[]> {
 }
 
 /**
- * Fetch active hero slides ordered by display_order
+ * Fetch active hero slides ordered by display_order with date filtering
  */
 export async function getHeroSlides(): Promise<HeroSlide[]> {
   try {
@@ -111,10 +143,256 @@ export async function getHeroSlides(): Promise<HeroSlide[]> {
       console.warn("[queries] getHeroSlides error:", error?.message)
       return []
     }
-    return data
+    const now = Date.now()
+    return (data as HeroSlide[]).filter((slide) => {
+      if (slide.starts_at && new Date(slide.starts_at).getTime() > now) return false
+      if (slide.ends_at && new Date(slide.ends_at).getTime() < now) return false
+      return true
+    })
   } catch (err) {
     console.warn("[queries] getHeroSlides exception:", err)
     return []
+  }
+}
+
+/**
+ * Fetch homepage sections config with fallback
+ */
+export async function getHomepageSections(): Promise<HomepageSection[]> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await (supabase as any)
+      .from("homepage_sections")
+      .select("*")
+      .order("sort_order", { ascending: true })
+
+    if (error || !data || data.length === 0) {
+      return DEFAULT_HOMEPAGE_SECTIONS
+    }
+    return data as HomepageSection[]
+  } catch (err) {
+    console.warn("[queries] getHomepageSections exception:", err)
+    return DEFAULT_HOMEPAGE_SECTIONS
+  }
+}
+
+/**
+ * Fetch active service / benefits items with fallback
+ */
+export async function getServiceItems(): Promise<ServiceItem[]> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await (supabase as any)
+      .from("service_items")
+      .select("*")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true })
+
+    if (error || !data || data.length === 0) {
+      return DEFAULT_SERVICE_ITEMS
+    }
+    return data as ServiceItem[]
+  } catch (err) {
+    console.warn("[queries] getServiceItems exception:", err)
+    return DEFAULT_SERVICE_ITEMS
+  }
+}
+
+/**
+ * Fetch hero slider settings from store_settings
+ */
+export async function getSliderSettings(): Promise<{
+  autoplay: boolean
+  interval: number
+  transition: "fondu" | "glissement"
+}> {
+  const defaultSettings = {
+    autoplay: true,
+    interval: 5,
+    transition: "glissement" as const,
+  }
+  try {
+    const settings = await getStoreSettings()
+    if (settings && (settings as any).slider_settings) {
+      const s = (settings as any).slider_settings
+      return {
+        autoplay: s.autoplay ?? defaultSettings.autoplay,
+        interval: typeof s.interval === "number" ? Math.min(12, Math.max(3, s.interval)) : defaultSettings.interval,
+        transition: s.transition === "fondu" ? "fondu" : "glissement",
+      }
+    }
+    return defaultSettings
+  } catch {
+    return defaultSettings
+  }
+}
+
+/**
+ * Fetch active storefront theme settings with fallback
+ */
+export async function getThemeSettings(): Promise<ThemeSettings> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await (supabase as any)
+      .from("theme_settings")
+      .select("*")
+      .eq("is_active", true)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    if (error || !data) {
+      return DEFAULT_THEME_SETTINGS
+    }
+    return data as ThemeSettings
+  } catch (err) {
+    console.warn("[queries] getThemeSettings exception:", err)
+    return DEFAULT_THEME_SETTINGS
+  }
+}
+
+/**
+ * Fetch FAQ categories with their active questions
+ */
+export async function getFaqCategoriesWithItems(): Promise<(FaqCategory & { items: FaqItem[] })[]> {
+  try {
+    const supabase = await createClient()
+    const { data: categories, error: catError } = await (supabase as any)
+      .from("faq_categories")
+      .select("*")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true })
+
+    if (catError || !categories || categories.length === 0) {
+      return DEFAULT_FAQ_CATEGORIES
+    }
+
+    const { data: items, error: itemError } = await (supabase as any)
+      .from("faq_items")
+      .select("*")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true })
+
+    if (itemError || !items) {
+      return categories.map((cat: FaqCategory) => ({
+        ...cat,
+        items: DEFAULT_FAQ_CATEGORIES.find((d) => d.slug === cat.slug)?.items || [],
+      }))
+    }
+
+    return categories.map((cat: FaqCategory) => ({
+      ...cat,
+      items: items.filter((item: FaqItem) => item.category_id === cat.id),
+    }))
+  } catch (err) {
+    console.warn("[queries] getFaqCategoriesWithItems exception:", err)
+    return DEFAULT_FAQ_CATEGORIES
+  }
+}
+
+/**
+ * Fetch homepage FAQ items (show_on_home = true)
+ */
+export async function getHomeFaqItems(limit = 6): Promise<{ question: string; answer: string }[]> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await (supabase as any)
+      .from("faq_items")
+      .select("question, answer")
+      .eq("is_active", true)
+      .eq("show_on_home", true)
+      .order("display_order", { ascending: true })
+      .limit(limit)
+
+    if (error || !data || data.length === 0) {
+      const fallbackItems: { question: string; answer: string }[] = []
+      for (const cat of DEFAULT_FAQ_CATEGORIES) {
+        for (const it of cat.items) {
+          if (it.show_on_home) {
+            fallbackItems.push({ question: it.question, answer: it.answer })
+          }
+        }
+      }
+      return fallbackItems.slice(0, limit)
+    }
+    return data
+  } catch (err) {
+    console.warn("[queries] getHomeFaqItems exception:", err)
+    const fallbackItems: { question: string; answer: string }[] = []
+    for (const cat of DEFAULT_FAQ_CATEGORIES) {
+      for (const it of cat.items) {
+        if (it.show_on_home) {
+          fallbackItems.push({ question: it.question, answer: it.answer })
+        }
+      }
+    }
+    return fallbackItems.slice(0, limit)
+  }
+}
+
+/**
+ * Fetch a static page by slug with static fallback
+ */
+export async function getStaticPage(slug: string): Promise<StaticPage | null> {
+  const defaultPage = DEFAULT_STATIC_PAGES[slug] || null
+  try {
+    const supabase = await createClient()
+    const { data, error } = await (supabase as any)
+      .from("static_pages")
+      .select("*")
+      .eq("slug", slug)
+      .maybeSingle()
+
+    if (error || !data) {
+      return defaultPage
+    }
+    return data as StaticPage
+  } catch (err) {
+    console.warn("[queries] getStaticPage exception:", err)
+    return defaultPage
+  }
+}
+
+/**
+ * Fetch list of published static pages (for footer and sitemap)
+ */
+export async function getPublishedStaticPages(): Promise<{ slug: string; title: string; is_published: boolean }[]> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await (supabase as any)
+      .from("static_pages")
+      .select("slug, title, is_published")
+      .eq("is_published", true)
+
+    if (error || !data || data.length === 0) {
+      return Object.values(DEFAULT_STATIC_PAGES)
+        .filter((p) => p.is_published)
+        .map((p) => ({ slug: p.slug, title: p.title, is_published: true }))
+    }
+    return data
+  } catch (err) {
+    console.warn("[queries] getPublishedStaticPages exception:", err)
+    return Object.values(DEFAULT_STATIC_PAGES)
+      .filter((p) => p.is_published)
+      .map((p) => ({ slug: p.slug, title: p.title, is_published: true }))
+  }
+}
+
+/**
+ * Fetch footer configuration from store_settings
+ */
+export async function getFooterConfig() {
+  try {
+    const settings = await getStoreSettings()
+    if (settings && (settings as any).footer_config) {
+      return {
+        ...DEFAULT_FOOTER_CONFIG,
+        ...((settings as any).footer_config as Record<string, any>),
+      }
+    }
+    return DEFAULT_FOOTER_CONFIG
+  } catch {
+    return DEFAULT_FOOTER_CONFIG
   }
 }
 
@@ -157,7 +435,7 @@ export async function getStoreSettings(): Promise<StoreSettings | null> {
       console.warn("[queries] getStoreSettings error:", error?.message)
       return null
     }
-    console.log(`[queries] getStoreSettings loaded from DB: phone=${data.contact_phone}, whatsapp=${data.social_links?.whatsapp}, updated_at=${data.updated_at}`)
+    console.log(`[queries] getStoreSettings loaded from DB: phone=${data.contact_phone}, whatsapp=${(data.social_links as any)?.whatsapp}, updated_at=${data.updated_at}`)
     return data
   } catch (err) {
     console.warn("[queries] getStoreSettings exception:", err)
@@ -252,7 +530,7 @@ export async function getNewArrivalProducts(limit = 8): Promise<ProductListItem[
 export async function getBestOfferProducts(excludeIds: string[] = [], limit = 8): Promise<ProductListItem[]> {
   try {
     const supabase = await createClient()
-    let query = supabase
+    let query: any = supabase
       .from("products")
       .select(PRODUCT_LIST_SELECT)
       .eq("is_active", true)

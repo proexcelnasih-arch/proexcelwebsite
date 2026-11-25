@@ -39,6 +39,30 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
+  async redirects() {
+    return [
+      {
+        source: "/shop",
+        destination: "/boutique",
+        permanent: true, // 308 Permanent Redirect
+      },
+      {
+        source: "/shop/:path*",
+        destination: "/boutique/:path*",
+        permanent: true,
+      },
+      {
+        source: "/category/kits-scolaires",
+        destination: "/boutique",
+        permanent: true,
+      },
+      {
+        source: "/category/kits-scolaires/:path*",
+        destination: "/boutique",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     const cspHeader = `
       default-src 'self';

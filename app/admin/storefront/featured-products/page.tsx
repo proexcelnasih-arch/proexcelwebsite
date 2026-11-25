@@ -6,6 +6,8 @@ import Image from "next/image"
 import { ArrowLeft, Save, Check, Package, Sparkles } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { formatProductListItem } from "@/lib/supabase/formatters"
+import { formatPrice, formatProductTitle } from "@/lib/utils"
+import { StorefrontSubnav } from "@/components/admin/StorefrontSubnav"
 import type { ProductListItem } from "@/types"
 
 export default function FeaturedProductsAdminPage() {
@@ -72,7 +74,7 @@ export default function FeaturedProductsAdminPage() {
   if (isLoading) {
     return (
       <div className="p-12 flex justify-center items-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[var(--color-primary)] border-t-transparent animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-[#0B2A5B] border-t-transparent animate-spin" />
       </div>
     )
   }
@@ -80,11 +82,11 @@ export default function FeaturedProductsAdminPage() {
   return (
     <form onSubmit={handleSave} className="space-y-6">
       {/* ── Top Bar ───────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E9EDF3]">
         <div className="flex items-center gap-3">
           <Link
             href="/admin/storefront"
-            className="w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
+            className="w-9 h-9 rounded-xl border border-[#E9EDF3] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -107,7 +109,7 @@ export default function FeaturedProductsAdminPage() {
 
           <button
             type="submit"
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#8C1A2B] hover:bg-[#5E0F1D] text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 h-11 sm:h-10 px-5 rounded-[12px] bg-[#0B2A5B] hover:bg-[#123B7A] text-white text-xs font-bold shadow-xs transition-all cursor-pointer min-h-[44px]"
           >
             <Save className="w-4 h-4" />
             <span>Enregistrer la sélection</span>
@@ -115,11 +117,13 @@ export default function FeaturedProductsAdminPage() {
         </div>
       </div>
 
+      <StorefrontSubnav />
+
       {/* ── Products Table ────────────────────────────────────── */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#E9EDF3] shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 border-b border-[#E2E8F0] text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+            <thead className="bg-slate-50/80 border-b border-[#E9EDF3] text-slate-500 font-bold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3.5 px-4">Produit</th>
                 <th className="py-3.5 px-4">Prix</th>
@@ -143,12 +147,12 @@ export default function FeaturedProductsAdminPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#E9EDF3]">
               {products.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="relative w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden shrink-0">
+                      <div className="relative w-9 h-9 rounded-lg bg-slate-100 border border-[#E9EDF3] overflow-hidden shrink-0">
                         {p.primary_image ? (
                           <Image src={p.primary_image} alt={p.name} fill unoptimized className="object-cover" />
                         ) : (
@@ -158,20 +162,20 @@ export default function FeaturedProductsAdminPage() {
                         )}
                       </div>
                       <div>
-                        <p className="font-semibold text-slate-800">{p.name}</p>
+                        <p className="font-semibold text-slate-800 line-clamp-1">{formatProductTitle(p.name)}</p>
                         <p className="text-[10px] text-slate-400">{p.category_name ?? "—"}</p>
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 px-4 font-semibold text-slate-700">
-                    {p.price} DH
+                  <td className="py-3 px-4 font-semibold text-slate-700 whitespace-nowrap">
+                    {formatPrice(p.price)}
                   </td>
                   <td className="py-3 px-4 text-center">
                     <input
                       type="checkbox"
                       checked={p.is_bestseller ?? false}
                       onChange={() => toggleFlag(p.id, "is_bestseller")}
-                      className="w-4 h-4 rounded border-slate-300 text-[#8C1A2B] focus:ring-[#8C1A2B] accent-[#8C1A2B] cursor-pointer"
+                      className="w-4 h-4 rounded border-slate-300 text-[#0B2A5B] focus:ring-[#0B2A5B] accent-[#0B2A5B] cursor-pointer"
                     />
                   </td>
                   <td className="py-3 px-4 text-center">
@@ -179,7 +183,7 @@ export default function FeaturedProductsAdminPage() {
                       type="checkbox"
                       checked={p.is_new_arrival ?? false}
                       onChange={() => toggleFlag(p.id, "is_new_arrival")}
-                      className="w-4 h-4 rounded border-slate-300 text-[#8C1A2B] focus:ring-[#8C1A2B] accent-[#8C1A2B] cursor-pointer"
+                      className="w-4 h-4 rounded border-slate-300 text-[#0B2A5B] focus:ring-[#0B2A5B] accent-[#0B2A5B] cursor-pointer"
                     />
                   </td>
                   <td className="py-3 px-4 text-center">
@@ -187,7 +191,7 @@ export default function FeaturedProductsAdminPage() {
                       type="checkbox"
                       checked={p.is_featured ?? false}
                       onChange={() => toggleFlag(p.id, "is_featured")}
-                      className="w-4 h-4 rounded border-slate-300 text-[#8C1A2B] focus:ring-[#8C1A2B] accent-[#8C1A2B] cursor-pointer"
+                      className="w-4 h-4 rounded border-slate-300 text-[#0B2A5B] focus:ring-[#0B2A5B] accent-[#0B2A5B] cursor-pointer"
                     />
                   </td>
                 </tr>

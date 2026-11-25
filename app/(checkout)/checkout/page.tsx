@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { CheckoutClient } from "./CheckoutClient"
 
 export const metadata: Metadata = {
-  title: "Commander — Checkout sécurisé | ProExcel",
+  title: "Commander — Checkout sécurisé",
   description: "Finalisez votre commande ProExcel. Paiement à la livraison.",
   robots: { index: false, follow: false },
 }

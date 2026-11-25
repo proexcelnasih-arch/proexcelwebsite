@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import { getCatalogProducts, getAllCategories, getBrands } from "@/lib/supabase/queries"
 import { ShopCatalog } from "@/components/shop/ShopCatalog"
 
@@ -7,29 +7,47 @@ interface CategoryPageProps {
   params: Promise<{
     slug: string
   }>
+  searchParams?: Promise<{
+    niveau?: string
+    level?: string
+  }>
 }
 
 export const dynamic = "force-dynamic"
 
-export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params
+  if (slug === "kits-scolaires") {
+    permanentRedirect("/boutique")
+  }
+  const { niveau, level } = (await searchParams) ?? {}
+  const filterLevel = niveau || level
   const categories = await getAllCategories()
   const category = categories.find((c) => c.slug === slug)
 
   if (!category) {
     return {
-      title: "Catégorie | ProExcel",
+      title: "Catégorie",
     }
   }
 
+  const levelSuffix = filterLevel
+    ? ` — ${filterLevel.charAt(0).toUpperCase() + filterLevel.slice(1)}`
+    : ""
+
   return {
-    title: `${category.name} | ProExcel`,
+    title: `${category.name}${levelSuffix}`,
     description: category.description || `Achetez vos ${category.name} au meilleur prix chez ProExcel.`,
   }
 }
 
-export default async function CategoryPage({ params }: CategoryPageProps) {
+export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
   const { slug } = await params
+  if (slug === "kits-scolaires") {
+    permanentRedirect("/boutique")
+  }
+  const { niveau, level } = (await searchParams) ?? {}
+  const filterLevel = (niveau || level)?.toLowerCase()
 
   const [categories, brands, catalogResult] = await Promise.all([
     getAllCategories(),
@@ -46,7 +64,11 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
     }
   }
 
-  const title = category ? category.name : slug.replace(/-/g, " ")
+  const displayedProducts = catalogResult.products
+  const baseTitle = category ? category.name : slug.replace(/-/g, " ")
+  const title = filterLevel
+    ? `${baseTitle} — ${filterLevel.charAt(0).toUpperCase() + filterLevel.slice(1)}`
+    : baseTitle
   const subtitle = category?.description || "Découvrez notre catalogue dans cette catégorie."
 
   // 1. Resolve Parent Category if current category is a subcategory
@@ -61,7 +83,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
   // 3. Build hierarchical breadcrumb items
   const breadcrumbItems = [
-    { label: "Boutique", href: "/shop" },
+    { label: "Boutique", href: "/boutique" },
     ...(parentCategory
       ? [{ label: parentCategory.name, href: `/category/${parentCategory.slug}` }]
       : []),
@@ -86,7 +108,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       title={title}
       subtitle={subtitle}
       initialCategory={category?.name}
-      allProducts={catalogResult.products}
+      allProducts={displayedProducts}
       availableCategories={contextCategories}
       availableBrands={brands.map((b) => b.name)}
       breadcrumbItems={breadcrumbItems}

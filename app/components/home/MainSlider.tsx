@@ -53,18 +53,18 @@ const SLIDES: Slide[] = [
   },
   {
     id: "rentree",
-    eyebrow: "Rentrée Scolaire 2025",
-    titleLine1: "Préparez la rentrée.",
-    titleHighlight: "Jusqu'à -30%",
-    titleLine2: "sur tout.",
+    eyebrow: "Fournitures & Papeterie",
+    titleLine1: "Fournitures & papeterie",
+    titleHighlight: "au meilleur prix.",
+    titleLine2: "Livraison rapide.",
     description:
-      "Kits scolaires complets, cahiers, manuels et fournitures. Offre à durée limitée.",
+      "Kits scolaires prêts à l'emploi, cahiers, manuels et fournitures de qualité livrés chez vous.",
     ctas: [
       { href: "/category/kits-scolaires", label: "Voir les kits", primary: true },
       { href: "/meilleures-offres", label: "Toutes les offres", primary: false },
     ],
     Icon: Tag,
-    countdown: true,
+    countdown: false,
   },
   {
     id: "nouveautes",
