@@ -22,7 +22,6 @@ import { DataTable, type Column, type FilterTab } from "@/components/admin/DataT
 import { StatusBadge, type StatusType } from "@/components/admin/StatusBadge"
 import { AdminDrawer } from "@/components/admin/AdminDrawer"
 import { PageHeader } from "@/components/admin/PageHeader"
-import { createClient } from "@/lib/supabase/client"
 import { formatPrice } from "@/lib/utils"
 import type { AdminOrderRow } from "@/lib/admin/admin-queries"
 
@@ -234,23 +233,14 @@ function OrdersContent({ initialOrders }: { initialOrders: AdminOrderRow[] }) {
     }
 
     try {
-      const supabase = createClient()
-      if (newStatus === "cancelled") {
-        await supabase.rpc("cancel_order_and_restore_stock", {
-          p_order_id: orderId,
-          p_note: "Annulation manuelle par l'administrateur",
-        })
-      } else {
-        await supabase
-          .from("orders")
-          .update({ status: newStatus, updated_at: new Date().toISOString() })
-          .eq("id", orderId)
+      const res = await fetch(`/api/admin/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      })
 
-        await supabase.from("order_status_history").insert({
-          order_id: orderId,
-          status: newStatus,
-          note: `Statut modifié vers ${newStatus}`,
-        })
+      if (!res.ok) {
+        console.warn("[admin-orders] Error updating order status:", await res.text())
       }
     } catch (err) {
       console.warn("[admin-orders] Error updating order status:", err)
@@ -475,7 +465,14 @@ function OrdersContent({ initialOrders }: { initialOrders: AdminOrderRow[] }) {
   )
 }
 
-export function OrdersTable({ initialOrders }: { initialOrders: AdminOrderRow[] }) {
+export function OrdersTable({
+  initialOrders,
+  orders,
+}: {
+  initialOrders?: AdminOrderRow[]
+  orders?: AdminOrderRow[]
+}) {
+  const data = initialOrders ?? orders ?? []
   return (
     <Suspense
       fallback={
@@ -484,7 +481,7 @@ export function OrdersTable({ initialOrders }: { initialOrders: AdminOrderRow[] 
         </div>
       }
     >
-      <OrdersContent initialOrders={initialOrders} />
+      <OrdersContent initialOrders={data} />
     </Suspense>
   )
 }

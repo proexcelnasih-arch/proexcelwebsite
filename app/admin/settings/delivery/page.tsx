@@ -73,7 +73,16 @@ export default function DeliverySettingsPage() {
             setReturnShippingPolicy((data as any).return_shipping_policy)
           }
           if (Array.isArray(data.delivery_zones) && data.delivery_zones.length > 0) {
-            setCities(data.delivery_zones as unknown as DeliveryZone[])
+            const validZones = (data.delivery_zones as unknown[]).filter(
+              (z): z is { name: string; delay: string; price: number } =>
+                typeof z === "object" && z !== null && "name" in z && "price" in z
+            )
+            if (validZones.length > 0) {
+              setCities(validZones)
+              if (validZones[0]?.price !== undefined) {
+                setStandardRate(validZones[1]?.price ?? validZones[0].price)
+              }
+            }
           }
         }
       } catch (err: any) {

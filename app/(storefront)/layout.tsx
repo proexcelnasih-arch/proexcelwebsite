@@ -20,6 +20,12 @@ export default async function StorefrontLayout({
     getPublishedStaticPages(),
   ])
   const logoUrl = storeSettings?.logo_url ?? null
+  const socialLinks =
+    storeSettings?.social_links &&
+    typeof storeSettings.social_links === "object" &&
+    !Array.isArray(storeSettings.social_links)
+      ? (storeSettings.social_links as Record<string, string>)
+      : null
 
   return (
     <div className="flex flex-col min-h-screen bg-[var(--color-background)]">
@@ -42,7 +48,11 @@ export default async function StorefrontLayout({
       <Footer logoUrl={logoUrl} storeSettings={storeSettings} publishedPages={publishedPages} />
 
       {/* Global Floating Chat */}
-      <FloatingChatButton whatsappNumber={whatsappNumber} />
+      <FloatingChatButton
+        whatsappNumber={
+          socialLinks?.whatsapp || storeSettings?.contact_phone || whatsappNumber
+        }
+      />
     </div>
   )
 }
